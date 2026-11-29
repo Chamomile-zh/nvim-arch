@@ -33,7 +33,7 @@ au('UIEnter', {
   callback = function()
     startuptime()
     -- colorscheme use this instead of use :colorscheme
-    vim.cmd.colorscheme('gruvbox')
+    vim.cmd.colorscheme('gruvbox') -- solarized  tokyonight gruvbox nord mariana
     vim.schedule(function()
       -- dashboard
       require('internal.dashboard').show()
