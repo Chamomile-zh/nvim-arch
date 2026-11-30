@@ -78,6 +78,14 @@ au('UIEnter', {
   desc = 'Initializer',
 })
 
+-- quickfix
+au("FileType", {
+  pattern = "qf",
+  callback = function(ev)
+    vim.keymap.set("n", "p", "<CR><C-w>p", { buffer = ev.buf, silent = true })
+  end,
+})
+
 -- remove margins,maybe have another better solution
 au({ 'UIEnter', 'ColorScheme' }, {
   group = vim.api.nvim_create_augroup('SyncTerminalBg', { clear = true }),
