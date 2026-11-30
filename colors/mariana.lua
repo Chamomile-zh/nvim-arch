@@ -396,7 +396,7 @@ local function setcolor()
     LspReferenceText = { bg = c.ui_light },
     LspReferenceRead = { bg = c.ui_light },
     LspReferenceWrite = { bg = c.ui_light, underline = true },
-    LspInlayHint = { fg = c.blue4, bg = c.cursorline_dim },
+    LspInlayHint = { fg = c.blue, italic = true },
     LspSignatureActiveParameter = { fg = c.orange, bold = true },
     LspCodeLens = { fg = c.blue4 },
     LspInfoBorder = { fg = c.blue4, bg = bg_float },

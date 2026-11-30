@@ -422,7 +422,7 @@ local function setcolor()
     LspReferenceRead = { bg = c.selection_bg },
     LspReferenceWrite = { bg = c.selection_bg },
     LspReferenceTarget = { link = 'LspReferenceText' },
-    LspInlayHint = { link = 'NonText' },
+    LspInlayHint = { fg = c.cyan, italic = true },
     LspCodeLens = { link = 'NonText' },
     LspCodeLensSeparator = { link = 'NonText' },
     LspSignatureActiveParameter = { link = 'LspReferenceText' },

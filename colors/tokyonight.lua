@@ -247,7 +247,7 @@ local function setcolor()
     LspReferenceText = { bg = c.selection_bg },
     LspReferenceRead = { bg = c.selection_bg },
     LspReferenceWrite = { bg = c.selection_bg },
-    LspInlayHint = { fg = c.fg_comment, italic = true },
+    LspInlayHint = { fg = c.fg_emphasis, italic = true },
 
     IndentLine = { fg = c.bg_highlight },
     IndentLineCurrent = { fg = c.magenta }, -- 当前缩进线使用亮紫色

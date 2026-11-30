@@ -151,6 +151,7 @@ local function setcolor()
     LspReferenceText = { fg = colors.yellow, bold = true },
     LspReferenceWrite = { fg = colors.orange, bold = true },
     LspCodeLens = { fg = colors.gray },
+    LspInlayHint = { fg = colors.dblue, italic = true },
     LspSignatureActiveParameter = { link = 'Search' },
 
     -- Rainbow delimiters

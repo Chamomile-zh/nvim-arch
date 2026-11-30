@@ -137,6 +137,7 @@ local function setcolor()
     LspReferenceText = { bg = colors.nord2 },
     LspReferenceWrite = { bg = colors.nord2, bold = true },
     LspCodeLens = { fg = colors.nord3, italic = true },
+    LspInlayHint = { fg = colors.nord9, italic = true },
     LspSignatureActiveParameter = { fg = colors.nord13, bold = true },
 
     -- Rainbow delimiters
