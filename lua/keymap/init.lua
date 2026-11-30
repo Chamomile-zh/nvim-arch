@@ -45,7 +45,6 @@ map.n({
     vim.cmd('Noice fzf')
   end, -- need to load the Fzflua
 
-
   -- Shell
   ['<A-x>'] = cmd('Shell'),
 
@@ -127,6 +126,11 @@ map.n({
 
   -- template
   ['<leader>tm'] = cmd('Template'),
+  -- quickfix
+  ['<leader>cj'] = cmd('cnext'),
+  ['<leader>ck'] = cmd('cprev'),
+  ['<leader>cq'] = cmd('cclose'),
+  ['<leader>cd'] = ':cdo ',
 })
 
 -- noice
@@ -304,10 +308,7 @@ local function web_search(text)
   local _, err = vim.ui.open(url)
 
   if err then
-    vim.notify(
-      'Failed to open Bing: ' .. err,
-      vim.log.levels.ERROR
-    )
+    vim.notify('Failed to open Bing: ' .. err, vim.log.levels.ERROR)
   end
 end
 
@@ -320,17 +321,11 @@ end, {
 
 -- Search visual selection
 map.x('gX', function()
-  local lines = vim.fn.getregion(
-    vim.fn.getpos('.'),
-    vim.fn.getpos('v'),
-    {
-      type = vim.fn.mode(),
-    }
-  )
+  local lines = vim.fn.getregion(vim.fn.getpos('.'), vim.fn.getpos('v'), {
+    type = vim.fn.mode(),
+  })
 
-  web_search(
-    table.concat(lines, ' ')
-  )
+  web_search(table.concat(lines, ' '))
 
   api.nvim_input('<Esc>')
 end, {

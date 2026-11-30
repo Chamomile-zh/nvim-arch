@@ -133,6 +133,11 @@ config.fzflua = function()
   require('fzf-lua').setup({
     actions = {
       ['default'] = actions.file_edit,
+      files = {
+        [1] = true, -- 保留默认绑定（ctrl-s/v/t、alt-q/Q），只覆盖 enter
+        ['enter'] = actions.file_edit,
+        ['ctrl-q'] = actions.file_sel_to_qf, -- 终端 Alt 键不可靠时，用 ctrl-q 送 quickfix
+      },
     },
     lsp = { symbols = { symbol_style = 3 } },
     grep = {
