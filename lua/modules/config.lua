@@ -27,6 +27,16 @@ config.lspsaga = function()
   vim.api.nvim_set_hl(0, 'WinBarNC', { bg = 'NONE' })
 end
 
+config.typst_preview = function ()
+  require("typst-preview").setup({
+    dependencies_bin = {
+      ["tinymist"] = "tinymist",
+      ["websocat"] = nil,
+    },
+    open_cmd = "firefox %s"
+  })
+end
+
 config.blink = function()
   -- require('blink.cmp').build():pwait()
   require('blink.cmp').setup({

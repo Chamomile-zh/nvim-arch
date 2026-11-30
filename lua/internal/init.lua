@@ -360,6 +360,7 @@ local ensure_installed = {
   'vim',
   'json',
   'vimdoc',
+  'typst',
 }
 
 au('PackChanged', {

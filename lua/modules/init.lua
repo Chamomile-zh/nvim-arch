@@ -76,6 +76,12 @@ local specs = {
     ft = { 'markdown', 'dashboard' },
     config = conf.image,
   },
+  {
+    'chomosuke/typst-preview.nvim',
+    ft='typst',
+    version = vim.version.range("^1"),
+    config=conf.typst_preview,
+  }
 }
 
 local function to_url(s)

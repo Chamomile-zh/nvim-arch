@@ -4,6 +4,8 @@ local cmd = map.cmd
 local api = vim.api
 
 map.n({
+  -- typst
+  ["<leader>tp"] = cmd('TypstPreviewToggle'),
   -- fzflua
   ['<Leader>d'] = cmd('FzfLua diagnostics_document'),
   ['<Leader>D'] = cmd('FzfLua diagnostics_workspace'),
