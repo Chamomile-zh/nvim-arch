@@ -1,5 +1,5 @@
 local api = vim.api
-local uv = vim.loop
+local uv = vim.uv or vim.loop
 
 local group = api.nvim_create_augroup('Agenda', { clear = true })
 local ns_id = api.nvim_create_namespace('agenda')
@@ -12,6 +12,7 @@ local state = {
   line_task_map = {},
   line_date_map = {},
   tasks = {},
+  week_offset = {},
   restore_opts = {},
 }
 
@@ -27,8 +28,10 @@ local function setup_highlights()
     AgendaTodoLabel = { link = 'Comment' },
     AgendaTodo = { link = 'String' },
     AgendaScheduledLabel = { link = 'Conceal' },
+    AgendaScheduled = { link = 'String' },
     AgendaDeadlineLabel = { link = 'ErrorMsg' },
     AgendaDeadline = { link = 'ErrorMsg' },
+    AgendaOverdue = { link = 'WarningMsg' },
     AgendaTime = { link = 'Type' },
     AgendaTimeDeadline = { link = 'Operator' },
   }
@@ -38,6 +41,7 @@ local function setup_highlights()
     api.nvim_set_hl(0, name, opts)
   end
 end
+
 local function task_file()
   return vim.fn.stdpath('data') .. '/agenda_tasks.json'
 end
@@ -85,6 +89,107 @@ local function encode_tasks(tasks)
   return { tasks = encoded }
 end
 
+-- 解析并规范化时间输入，返回 ok, normalized_time (HH:MM 或 nil)
+local function parse_time(input)
+  local raw = vim.trim(input or '')
+  if raw == '' then
+    return true, nil
+  end
+
+  local h, m = raw:match('^(%d%d?):(%d%d?)$')
+  if not h then
+    h, m = raw:match('^(%d%d)(%d%d)$')
+  end
+
+  local hour, min = tonumber(h), tonumber(m)
+  if not hour or not min or hour < 0 or hour > 23 or min < 0 or min > 59 then
+    return false, nil
+  end
+
+  return true, string.format('%02d:%02d', hour, min)
+end
+
+-- 解析并规范化日期输入，支持 YYYY-MM-DD、+Nd、tod/today、tom/tomorrow
+local function parse_date(input)
+  local raw = vim.trim(input or ''):lower()
+  if raw == '' then
+    return true, nil
+  end
+
+  local now = os.date('*t')
+  local today_noon = os.time({ year = now.year, month = now.month, day = now.day, hour = 12 })
+
+  if raw == 'tod' or raw == 'today' then
+    return true, os.date('%Y-%m-%d', today_noon)
+  end
+
+  if raw == 'tom' or raw == 'tomorrow' then
+    return true, os.date('%Y-%m-%d', today_noon + 86400)
+  end
+
+  local offset_days = raw:match('^%+(%d+)d?$')
+  if offset_days then
+    return true, os.date('%Y-%m-%d', today_noon + tonumber(offset_days) * 86400)
+  end
+
+  local y, m, d = raw:match('^(%d%d%d%d)-(%d%d)-(%d%d)$')
+  local year, month, day = tonumber(y), tonumber(m), tonumber(d)
+  if not year or not month or not day or month < 1 or month > 12 or day < 1 or day > 31 then
+    return false, nil
+  end
+
+  return true, string.format('%04d-%02d-%02d', year, month, day)
+end
+
+-- 链式弹窗收集任务的 title / time / deadline
+local function prompt_task_form(opts, on_submit)
+  opts = opts or {}
+
+  vim.ui.input({
+    prompt = opts.title_prompt or 'Task title: ',
+    default = opts.title or '',
+  }, function(title_input)
+    if not title_input or vim.trim(title_input) == '' then
+      return
+    end
+    local title = vim.trim(title_input)
+
+    vim.ui.input({
+      prompt = 'Time (HH:MM, optional): ',
+      default = opts.time or '',
+    }, function(time_input)
+      if time_input == nil then
+        return
+      end
+      local time_ok, parsed_time = parse_time(time_input)
+      if not time_ok then
+        vim.notify('Invalid time format (use HH:MM, e.g. 14:30)', vim.log.levels.ERROR)
+        return
+      end
+
+      vim.ui.input({
+        prompt = 'Deadline (YYYY-MM-DD or +Nd, optional): ',
+        default = opts.deadline or '',
+      }, function(deadline_input)
+        if deadline_input == nil then
+          return
+        end
+        local date_ok, parsed_deadline = parse_date(deadline_input)
+        if not date_ok then
+          vim.notify('Invalid date format (use YYYY-MM-DD or +3d)', vim.log.levels.ERROR)
+          return
+        end
+
+        on_submit({
+          title = title,
+          time = parsed_time,
+          deadline = parsed_deadline,
+        })
+      end)
+    end)
+  end)
+end
+
 -- Returns the ISO week number for a given timestamp
 local function get_week_number(ts)
   ts = ts or os.time()
@@ -106,13 +211,12 @@ local function get_week_number(ts)
   return week
 end
 
--- Returns a list of 7 timestamps (Mon..Sun) for the current week
-local function get_week_days()
+-- Returns a list of 7 timestamps (Mon..Sun) for the target week (0 = current week)
+local function get_week_days(week_offset)
   local now = os.date('*t')
   local today_ts = os.time({ year = now.year, month = now.month, day = now.day, hour = 12 })
-  -- wday: 1=Sun,2=Mon..7=Sat; offset to Monday
   local offset = (now.wday + 5) % 7
-  local monday_ts = today_ts - offset * 86400
+  local monday_ts = today_ts - offset * 86400 + (week_offset or 0) * 7 * 86400
   local days = {}
   for i = 0, 6 do
     days[i + 1] = monday_ts + i * 86400
@@ -145,9 +249,7 @@ local function group_tasks_by_day(tasks)
 end
 
 -- Builds rows for the week view.
--- Each row has: { kind, text, task_id?, highlights? }
--- kinds: 'header', 'day', 'today', 'weekend', 'task', 'empty'
-local function build_week_view(tasks)
+local function build_week_view(tasks, week_offset)
   local months = {
     'January',
     'February',
@@ -165,27 +267,72 @@ local function build_week_view(tasks)
   local weekday_names =
     { 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday' }
 
-  local week_days = get_week_days()
+  week_offset = week_offset or 0
+  local week_days = get_week_days(week_offset)
   local week_num = get_week_number(week_days[1])
   local today_str = os.date('%Y-%m-%d')
+  local week_start_str = os.date('%Y-%m-%d', week_days[1])
   local by_day = group_tasks_by_day(tasks)
 
   local rows = {}
 
-  -- Header
   table.insert(rows, {
     kind = 'header',
     text = string.format('Week-agenda (W%d):', week_num),
   })
+
+  -- Overdue tasks from past weeks (shown at the top of current week view)
+  if week_offset == 0 then
+    local overdue = {}
+    for _, task in ipairs(tasks) do
+      local ref_date = (task.deadline and task.deadline ~= '') and task.deadline or task.scheduled
+      if task.status ~= 'DONE' and ref_date and ref_date ~= '' and ref_date < week_start_str then
+        table.insert(overdue, { task = task, date = ref_date })
+      end
+    end
+    table.sort(overdue, function(a, b)
+      return a.date < b.date
+    end)
+
+    if #overdue > 0 then
+      table.insert(rows, { kind = 'overdue_header', text = 'Overdue (Past Weeks):' })
+      for _, item in ipairs(overdue) do
+        local task = item.task
+        local time_suffix = (task.time and task.time ~= '') and (' ' .. task.time) or ''
+        local date_label = item.date .. time_suffix
+        local line = string.format('  todo:   %s  %s  %s', date_label, task.status, task.title)
+        table.insert(rows, {
+          kind = 'task',
+          text = line,
+          task_id = task.id,
+          date = item.date,
+          highlights = {
+            { hl_group = 'AgendaTodoLabel', col_start = 2, col_end = 7 },
+            { hl_group = 'AgendaDeadline', col_start = 10, col_end = 10 + #date_label },
+            {
+              hl_group = 'AgendaOverdue',
+              col_start = 12 + #date_label,
+              col_end = 12 + #date_label + #task.status,
+            },
+            {
+              hl_group = 'Normal',
+              col_start = 14 + #date_label + #task.status,
+              col_end = #line,
+            },
+          },
+        })
+      end
+      table.insert(rows, { kind = 'empty', text = '' })
+    end
+  end
 
   for i, day_ts in ipairs(week_days) do
     local dt = os.date('*t', day_ts)
     local day_str = string.format('%04d-%02d-%02d', dt.year, dt.month, dt.day)
     local wname = weekday_names[i]
     local is_today = (day_str == today_str)
-    local is_weekend = (i >= 6) -- Saturday=6, Sunday=7
+    local is_weekend = (i >= 6)
 
-    -- Day header line: `Monday      9 July 2018 W28` (week number on first day)
     local day_text
     if i == 1 then
       day_text =
@@ -205,22 +352,19 @@ local function build_week_view(tasks)
 
     table.insert(rows, { kind = day_kind, text = day_text, date = day_str })
 
-    -- Task entries for this day
     local entries = by_day[day_str] or {}
     for _, entry in ipairs(entries) do
       local task = entry.task
       local is_deadline = (entry.kind == 'deadline')
       local time_str = (task.time and task.time ~= '') and task.time or '......'
-      -- pad time to 5 chars then append '......'
       local time_col = string.format('%-5s......', time_str)
       local label = is_deadline and 'Deadline:  ' or 'Scheduled: '
       local status_str = task.status
       local line = string.format('  todo:   %s %s%s  %s', time_col, label, status_str, task.title)
 
-      -- Compute byte offsets for highlights
-      local todo_start = 2 -- '  ' prefix, then 'todo:'
+      local todo_start = 2
       local todo_end = todo_start + #'todo:'
-      local time_start = todo_end + 3 -- '   ' gap
+      local time_start = todo_end + 3
       local time_end = time_start + #time_col
       local label_start = time_end + 1
       local label_end = label_start + #label
@@ -250,22 +394,20 @@ local function build_week_view(tasks)
     end
   end
 
-  -- Footer hint
   table.insert(rows, { kind = 'empty', text = '' })
   table.insert(rows, {
     kind = 'footer',
-    text = '  [n]New  [d]Done  [e]Edit  [D]Del  [r]Reload  [q]Quit',
+    text = '  [n]New  [d]Done  [t]Today  [e]Edit  [D]Del  [[/]]Week  [.]Now  [q]Quit',
   })
 
   return rows
 end
 
 local function render_agenda(buf, tasks)
-  local rows = build_week_view(tasks)
+  local rows = build_week_view(tasks, state.week_offset[buf])
   local lines = {}
   local highlights = {}
 
-  -- Calculate left margin to center content horizontally
   local max_width = 0
   for _, row in ipairs(rows) do
     local w = vim.fn.strdisplaywidth(row.text)
@@ -302,6 +444,13 @@ local function render_agenda(buf, tasks)
         col_start = margin,
         col_end = margin + #row.text,
         hl_group = 'AgendaHeader',
+      })
+    elseif row.kind == 'overdue_header' then
+      table.insert(highlights, {
+        line = index - 1,
+        col_start = margin,
+        col_end = margin + #row.text,
+        hl_group = 'AgendaOverdue',
       })
     elseif row.kind == 'today' then
       table.insert(highlights, {
@@ -439,7 +588,7 @@ function M.add_task(title, opts, callback)
       id = 't' .. tostring(os.time()) .. tostring(math.random(1000, 9999)),
       title = title,
       status = opts.status or 'TODO',
-      scheduled = opts.scheduled or default_date, -- 👈 这里加上后备选项
+      scheduled = opts.scheduled or default_date,
       deadline = opts.deadline,
       time = opts.time,
       created_at = os.date('%Y-%m-%dT%H:%M:%S'),
@@ -468,10 +617,28 @@ function M.delete_task(id, tasks)
   return tasks
 end
 
-function M.update_title(id, title, tasks)
+function M.update_task(id, updates, tasks)
   for _, task in ipairs(tasks) do
     if task.id == id then
-      task.title = title
+      if updates.title ~= nil then
+        task.title = updates.title
+      end
+      task.time = updates.time
+      task.deadline = updates.deadline
+      break
+    end
+  end
+  return tasks
+end
+
+function M.reschedule_today(id, tasks)
+  local today = os.date('%Y-%m-%d')
+  for _, task in ipairs(tasks) do
+    if task.id == id then
+      task.scheduled = today
+      if task.deadline and task.deadline ~= '' and task.deadline < today then
+        task.deadline = today
+      end
       break
     end
   end
@@ -511,21 +678,20 @@ local function setup_keymaps(buf)
   local opts = { buffer = buf }
 
   vim.keymap.set('n', 'n', function()
-    -- 1. 获取光标当前的行号
     local cursor_line = api.nvim_win_get_cursor(0)[1]
-
-    -- 2. 查表：看看光标这行属于哪一天。如果在表头/尾部查不到，默认 fallback 到今天
     local target_date = state.line_date_map[buf] and state.line_date_map[buf][cursor_line]
     if not target_date then
       target_date = os.date('%Y-%m-%d')
     end
 
-    vim.ui.input({ prompt = 'New task for ' .. target_date .. ': ' }, function(title)
-      if not title or title == '' then
-        return
-      end
-
-      M.add_task(title, { scheduled = target_date }, function()
+    prompt_task_form({
+      title_prompt = 'New task for ' .. target_date .. ': ',
+    }, function(form)
+      M.add_task(form.title, {
+        scheduled = target_date,
+        time = form.time,
+        deadline = form.deadline,
+      }, function()
         reload(buf)
       end)
     end)
@@ -549,6 +715,14 @@ local function setup_keymaps(buf)
   vim.keymap.set('n', 'd', toggle_current, opts)
   vim.keymap.set('n', '<CR>', toggle_current, opts)
 
+  vim.keymap.set('n', 't', function()
+    local id = current_task_id(buf)
+    if not id then
+      return
+    end
+    save_and_reload(M.reschedule_today(id, state.tasks[buf] or {}))
+  end, opts)
+
   vim.keymap.set('n', 'e', function()
     local id = current_task_id(buf)
     if not id then
@@ -557,11 +731,13 @@ local function setup_keymaps(buf)
 
     for _, task in ipairs(state.tasks[buf] or {}) do
       if task.id == id then
-        vim.ui.input({ prompt = 'Edit task: ', default = task.title }, function(title)
-          if not title or title == '' then
-            return
-          end
-          save_and_reload(M.update_title(id, title, state.tasks[buf] or {}))
+        prompt_task_form({
+          title_prompt = 'Edit title: ',
+          title = task.title,
+          time = task.time,
+          deadline = task.deadline,
+        }, function(form)
+          save_and_reload(M.update_task(id, form, state.tasks[buf] or {}))
         end)
         break
       end
@@ -576,9 +752,25 @@ local function setup_keymaps(buf)
     save_and_reload(M.delete_task(id, state.tasks[buf] or {}))
   end, opts)
 
+  vim.keymap.set('n', '[', function()
+    state.week_offset[buf] = (state.week_offset[buf] or 0) - 1
+    render_agenda(buf, state.tasks[buf] or {})
+  end, opts)
+
+  vim.keymap.set('n', ']', function()
+    state.week_offset[buf] = (state.week_offset[buf] or 0) + 1
+    render_agenda(buf, state.tasks[buf] or {})
+  end, opts)
+
+  vim.keymap.set('n', '.', function()
+    state.week_offset[buf] = 0
+    render_agenda(buf, state.tasks[buf] or {})
+  end, opts)
+
   vim.keymap.set('n', 'r', function()
     reload(buf)
   end, opts)
+
   local function close_and_dashboard()
     vim.cmd('bd')
     pcall(vim.cmd, 'Dashboard')
@@ -588,12 +780,10 @@ local function setup_keymaps(buf)
 end
 
 function M.show()
-  -- if vim.fn.argc() > 0 or vim.fn.line2byte('$') ~= -1 then
-  --   return
-  -- end
-
   local buf = api.nvim_create_buf(false, true)
   api.nvim_set_current_buf(buf)
+
+  state.week_offset[buf] = 0
 
   setup_highlights()
   setup_keymaps(buf)
@@ -626,11 +816,23 @@ function M.show()
     end,
   })
 
-  api.nvim_create_autocmd({ 'BufLeave', 'BufWipeout' }, {
+  api.nvim_create_autocmd('BufLeave', {
     buffer = buf,
     group = group,
     callback = function()
       restore_opts(buf)
+    end,
+  })
+
+  api.nvim_create_autocmd('BufWipeout', {
+    buffer = buf,
+    group = group,
+    callback = function()
+      restore_opts(buf)
+      state.week_offset[buf] = nil
+      state.tasks[buf] = nil
+      state.line_task_map[buf] = nil
+      state.line_date_map[buf] = nil
     end,
   })
 end
