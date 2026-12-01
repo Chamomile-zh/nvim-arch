@@ -1,4 +1,4 @@
--- Configuration options (可以写在你的 init.lua 中)
+-- Configuration options
 -- vim.g.mariana_italic         = false
 -- vim.g.mariana_transparent    = true
 -- vim.g.mariana_dim_cursorline = true
@@ -19,7 +19,6 @@ local cfg = {
   dim_inactive = opt('mariana_dim_inactive', false),
 }
 
--- 预计算的纯静态色板 (移除了冗长的 hsl 和 rgba 混合计算)
 local colors = {
   black = '#000000',
   blue = '#6699cc',
@@ -41,7 +40,6 @@ local colors = {
   white2 = '#f7f7f7', -- invalid 前景
   white3 = '#d8dee9', -- foreground
 
-  -- 合成背景衍生色
   stack_guide = '#47757a',
   raw_bg = '#3f4b57',
   raw_bg_inline = '#44515f',

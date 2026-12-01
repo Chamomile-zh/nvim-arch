@@ -3,6 +3,7 @@ opt.shortmess:append('I')
 opt.termguicolors = true
 opt.ttyfast = true
 opt.cursorline = true
+opt.cursorlineopt = 'number'
 opt.wrap = false
 opt.number = true
 opt.relativenumber = true

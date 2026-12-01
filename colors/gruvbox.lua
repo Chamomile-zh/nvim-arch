@@ -64,7 +64,7 @@ local function setcolor()
     StatusLineNC = { fg = colors.bg0, reverse = true },
     WinBar = { fg = colors.fg4, bg = 'NONE' },
     WinBarNC = { fg = colors.fg3, bg = 'NONE' },
-    WinSeparator = { fg = colors.bg3, bg = colors.bg0 },
+    WinSeparator = { fg = colors.bg3, },
     WildMenu = { fg = colors.dblue, bg = colors.bg2, bold = true },
     Directory = { fg = colors.dblue, bold = true },
     Title = { fg = colors.green, bold = true },
