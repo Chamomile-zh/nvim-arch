@@ -234,9 +234,15 @@ config.noice = function()
 end
 
 config.image = function()
+---@diagnostic disable-next-line: different-requires
   require('image').setup({
     backend = 'kitty',
     processor = 'magick_cli',
+    integrations = {
+      typst = {
+        enabled = false,
+      }
+    }
   })
 end
 

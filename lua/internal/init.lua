@@ -79,10 +79,10 @@ au('UIEnter', {
 })
 
 -- quickfix
-au("FileType", {
-  pattern = "qf",
+au('FileType', {
+  pattern = 'qf',
   callback = function(ev)
-    vim.keymap.set("n", "p", "<CR><C-w>p", { buffer = ev.buf, silent = true })
+    vim.keymap.set('n', 'p', '<CR><C-w>p', { buffer = ev.buf, silent = true })
   end,
 })
 
@@ -127,11 +127,33 @@ au('InsertEnter', {
 -- image
 au('FileType', {
   group = ui_group,
-  pattern = { 'markdown', 'md' },
+  pattern = { 'typst', 'markdown' },
   callback = function(ev)
-    vim.keymap.set('n', '<leader>l', function()
-      require('internal.image').paste()
-    end, { buffer = ev.buf, desc = 'Paste image to Markdown' })
+    local img = require('internal.image')
+    vim.keymap.set(
+      'n',
+      '<leader>ip',
+      img.paste,
+      { buffer = ev.buf, desc = 'Paste image from clipboard' }
+    )
+    vim.keymap.set(
+      'i',
+      '<M-v>',
+      img.paste,
+      { buffer = ev.buf, desc = 'Paste image from clipboard' }
+    )
+    vim.keymap.set(
+      'n',
+      '<leader>id',
+      img.delete,
+      { buffer = ev.buf, desc = 'Delete image markup and file' }
+    )
+    vim.keymap.set(
+      'n',
+      '<leader>ic',
+      img.clean_unused,
+      { buffer = ev.buf, desc = 'Clean unused asset images' }
+    )
   end,
 })
 
