@@ -209,7 +209,7 @@ local function setcolor()
     StatusLineFilesize = { fg = colors.fg4 },
     StatusLineFileType = { fg = colors.fg4 },
     StatusLineEncoding = { fg = colors.fg4 },
-    StatlsLineLnum = { fg = colors.fg2 },
+    StatusLineLnum = { fg = colors.fg2 },
     -- pmenu
     Pmenu = { fg = '#C5C8C6', bg = '#383838' },
     PmenuSel = { bg = colors.bg2 },

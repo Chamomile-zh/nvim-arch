@@ -160,7 +160,6 @@ function pd.modified()
   local result = {
     name = 'modified',
     stl = '%{&modified?"[+]":""}',
-    event = { 'BufModifiedSet' },
   }
   result.attr = stl_attr('StatusLineFileInfo')
   return result
@@ -405,7 +404,7 @@ function pd.encoding()
   local result = {
     stl = ('%s'):format(vim.o.ff .. ' ' .. vim.o.encoding),
     name = 'filencode',
-    event = { 'RecordingEnter', 'RecordingLeave' },
+    event = { 'BufEnter'  },
   }
 
   result.attr = stl_attr('StatusLineEncoding')
@@ -420,7 +419,7 @@ function pd.lnumcol()
     event = { 'BufEnter' },
   }
 
-  result.attr = stl_attr('StatlsLineLnum')
+  result.attr = stl_attr('StatusLineLnum')
   result.attr.italic = true
   return result
 end

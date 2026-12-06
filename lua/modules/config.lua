@@ -27,13 +27,13 @@ config.lspsaga = function()
   vim.api.nvim_set_hl(0, 'WinBarNC', { bg = 'NONE' })
 end
 
-config.typst_preview = function ()
-  require("typst-preview").setup({
+config.typst_preview = function()
+  require('typst-preview').setup({
     dependencies_bin = {
-      ["tinymist"] = "tinymist",
-      ["websocat"] = nil,
+      ['tinymist'] = 'tinymist',
+      ['websocat'] = nil,
     },
-    open_cmd = "firefox %s"
+    open_cmd = 'firefox %s',
   })
 end
 
@@ -104,15 +104,41 @@ end
 
 config.guard = function()
   local ft = require('guard.filetype')
+  local lint = require('guard.lint')
   ft('c,cpp'):fmt({
     cmd = 'clang-format',
     stdin = true,
     ignore_patterns = { 'neovim', 'vim' },
   })
   ft('python'):fmt({
-    cmd = 'black',
-    args = { '--quiet', '-' },
+    cmd = 'ruff',
+    args = { 'format', '--stdin-filename' },
     stdin = true,
+    fname = true,
+  }):lint({
+    cmd = 'ruff',
+    args = { 'check', '--output-format', 'json', '--stdin-filename' },
+    stdin = true,
+    fname = true,
+    parse = lint.from_json({
+      source = 'ruff',
+      attributes = {
+        lnum = 'location.row',
+        end_lnum = 'end_location.row',
+        col = 'location.column',
+        end_col = 'end_location.column',
+        code = 'code',
+        message = 'message',
+      },
+      severities = {
+        E = lint.severities.error,
+        F = lint.severities.error,
+        W = lint.severities.warning,
+        I = lint.severities.info,
+        N = lint.severities.style,
+        UP = lint.severities.info,
+      },
+    }),
   })
   ft('lua'):fmt({
     cmd = 'stylua',
@@ -234,15 +260,15 @@ config.noice = function()
 end
 
 config.image = function()
----@diagnostic disable-next-line: different-requires
+  ---@diagnostic disable-next-line: different-requires
   require('image').setup({
     backend = 'kitty',
     processor = 'magick_cli',
     integrations = {
       typst = {
         enabled = false,
-      }
-    }
+      },
+    },
   })
 end
 
