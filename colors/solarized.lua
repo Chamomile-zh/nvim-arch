@@ -172,10 +172,10 @@ local function setcolor()
     WinBarNC = { fg = c.bg_highlight, bg = 'NONE' },
 
     -- Lspsaga Winbar
-    LspSagaWinbarWord = { fg = c.fg }, -- 文字颜色
-    LspSagaWinbarSep = { fg = c.cyan }, -- 分隔符颜色（比如 > ）
-    LspSagaWinbarFile = { fg = c.fg_emphasis }, -- 文件名
-    LspSagaWinbarFolder = { fg = c.blue }, -- 文件夹
+    LspSagaWinbarWord = { fg = c.fg }, -- text color
+    LspSagaWinbarSep = { fg = c.cyan }, -- separator color (e.g. > )
+    LspSagaWinbarFile = { fg = c.fg_emphasis }, -- filename
+    LspSagaWinbarFolder = { fg = c.blue }, -- folder
     LspSagaCodeActionBorder = { fg = c.fg_comment },
     LspSagaLspFinderBorder = { fg = c.fg_comment },
     LspSagaDefPreviewBorder = { fg = c.blue },

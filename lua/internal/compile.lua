@@ -646,7 +646,7 @@ api.nvim_create_autocmd('FileType', {
         vim.notify('No running job to interrupt', vim.log.levels.WARN)
         return
       end
-      -- \x03 在 ASCII 码中代表 Ctrl+C (End of Text / SIGINT)
+      -- \x03 is ASCII Ctrl+C (End of Text / SIGINT)
       api.nvim_chan_send(chan_id, '\x03')
     end, { buffer = ev.buf, nowait = true, desc = 'Send SIGINT (Ctrl+C) to job' })
   end,
@@ -728,8 +728,8 @@ api.nvim_create_user_command('Shell', function(args)
   local silent
   cmd, silent = strip_silent(cmd)
 
-  -- 直接调用核心编译引擎
-  -- 传入当前文件名，这意味着你在执行 `:Shell ls -l %s` 时，%s 依然会自动替换为当前文件！
+  -- Call the core compile engine directly
+  -- Pass the current filename, so %s in `:Shell ls -l %s` still expands to the current file!
   compiler(cmd, api.nvim_buf_get_name(0), { silent = silent })
 end, {
   nargs = '?',

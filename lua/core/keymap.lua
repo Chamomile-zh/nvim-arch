@@ -144,14 +144,14 @@ local function index(self, key)
         map(mode, arg1, arg2, opts)
       end
     else
-      -- 批量映射：支持字符串/函数/带desc的表三种格式
+      -- Batch mapping: supports string/function/{rhs,desc} table
       for lhs, rhs_entry in pairs(maps) do
-        -- 每个映射独立的选项副本，避免 desc 互相污染
+        -- Independent option copy per mapping to avoid desc leaking
         local loop_opts = {}
         merge(loop_opts, opts)
 
         local rhs
-        -- 支持 { rhs = xxx, desc = 'xxx' } 格式
+        -- Support { rhs = xxx, desc = 'xxx' } format
         if type(rhs_entry) == 'table' then
           rhs = rhs_entry.rhs
           if rhs_entry.desc then

@@ -1,7 +1,7 @@
 local api, lsp = vim.api, vim.lsp
 local pd = {}
 
--- 缓存状态栏背景色，避免重复查询
+-- Cache statusline bg to avoid repeated lookups
 local stl_bg = nil
 local function get_stl_bg()
   if stl_bg then
@@ -15,7 +15,7 @@ local function get_stl_bg()
   return stl_bg
 end
 
--- 统一获取高亮属性，带异常降级
+-- Unified highlight attr lookup with error fallback
 local function stl_attr(group)
   local bg = get_stl_bg()
   local ok, color = pcall(api.nvim_get_hl, 0, { name = group, link = false })

@@ -72,7 +72,7 @@ local function render(comps, events, pieces)
   return co.create(function(args)
     while true do
       local event = args.event == 'User' and args.event .. ' ' .. args.match or args.event
-      -- 只更新触发事件对应的组件，而非全量重绘
+      -- Only update components for the triggered event, not a full redraw
       for _, idx in ipairs(events[event] or {}) do
         local comp = comps[idx]
         if type(comp.stl) == 'function' then
@@ -86,26 +86,26 @@ local function render(comps, events, pieces)
 end
 
 vim.defer_fn(function()
-  -- 状态列
+  -- Status column
   vim.opt.stc = '%!v:lua.require("internal.status.stc").stc()'
 
-  -- 状态栏初始化
+  -- Statusline init
   local comps, events, pieces = default()
   local stl_render = render(comps, events, pieces)
 
-  -- 窗口切换事件：全量重绘，更新活动/非活动样式
+  -- Window switch events: full redraw to update active/inactive styles
   local win_events = { 'WinEnter', 'WinLeave', 'BufWinEnter' }
   for _, ev in ipairs(win_events) do
     if not events[ev] then
       events[ev] = {}
     end
-    -- 窗口切换时全量重绘所有组件
+    -- Redraw all components on window switch
     for i = 1, #comps do
       table.insert(events[ev], i)
     end
   end
 
-  -- 注册所有事件监听
+  -- Register all event listeners
   for event, _ in pairs(events) do
     local pattern = nil
     local event_name = event

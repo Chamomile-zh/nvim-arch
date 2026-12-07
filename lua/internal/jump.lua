@@ -86,7 +86,7 @@ function M.char(direction)
   return function()
     if state.active then cleanup() end
 
-    -- 同步读取输入字符
+    -- Read input character synchronously
     local ok, char = pcall(function()
       return vim.fn.nr2char(vim.fn.getchar())
     end)
@@ -110,7 +110,7 @@ function M.char(direction)
       local line_str = buffer.get_current_line(lnum)
       local start_c = 1
 
-      -- 如果是光标所在行，正向跳过光标前，反向跳过光标后
+      -- If on the cursor line, skip before cursor going forward, after cursor going backward
       if lnum == curow then
         if direction == FORWARD then
           start_c = curcol + 2
@@ -119,7 +119,7 @@ function M.char(direction)
 
       local col_idx = line_str:find(char, start_c, true)
       while col_idx do
-        -- 反向搜索时光标同行的边界防护
+        -- Boundary guard for the cursor's own line during backward search
         if not (lnum == curow and direction == BACKWARD and (col_idx - 1) >= curcol) then
           table.insert(targets, { row = lnum, col = col_idx - 1 })
           if #targets >= state.max_targets then break end

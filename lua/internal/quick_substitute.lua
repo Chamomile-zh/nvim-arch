@@ -9,18 +9,18 @@ local function check(oldword, newword)
   return false
 end
 
---- 提取视觉选中区域内的所有独立单词（去重）
+--- Extract all unique standalone words in the visual selection
 local function get_visual_words(sl, sr, el, er)
   local seen = {}
   local words = {}
-  local pattern = '[%w_]+' -- 和光标单词高亮规则一致：字母/数字/下划线
+  local pattern = '[%w_]+' -- same rule as cursor word highlight: letters/digits/underscore
 
   for lnum = sl, el do
     local line = vim.fn.getline(lnum)
     local start_col = 1
     local end_col = #line
 
-    -- 首尾行按选中范围截断
+    -- Truncate first/last lines to the selection range
     if lnum == sl then
       start_col = sr
     end
@@ -39,12 +39,12 @@ local function get_visual_words(sl, sr, el, er)
   return words
 end
 
--- 全局补全函数：完全用Lua实现，供v:lua调用
+-- Global completion function: pure Lua, exposed via v:lua
 _G.SubstituteWordComplete = function(ArgLead, CmdLine, CursorPos)
   local words = _G._substitute_complete_words or {}
   local matches = {}
   for _, word in ipairs(words) do
-    -- 前缀匹配，和原生补全行为一致
+    -- Prefix match, same as native completion
     if vim.startswith(word, ArgLead) then
       table.insert(matches, word)
     end
@@ -52,14 +52,14 @@ _G.SubstituteWordComplete = function(ArgLead, CmdLine, CursorPos)
   return matches
 end
 
---- 注册补全单词列表（空表则清空）
+--- Register the completion word list (empty clears it)
 local function register_word_completion(words)
   _G._substitute_complete_words = words or {}
 end
 
----同步获取输入，带单词补全
+---Get input synchronously, with word completion
 local function input_str(oldword, completion_words)
-  -- 每次调用强制刷新补全列表，空列表直接清空，杜绝上一次残留
+  -- Refresh completion list every call; empty clears it to avoid stale leftovers
   register_word_completion(completion_words)
 
   if not oldword then
@@ -80,7 +80,7 @@ local function input_str(oldword, completion_words)
     char = vim.fn.input('Enter char: ')
   end
 
-  -- 输入完成后清空全局补全缓存
+  -- Clear the global completion cache after input finishes
   register_word_completion({})
 
   return oldword, newword, char
@@ -92,7 +92,7 @@ local function quick_substitute()
     local sl, sr, el, er = getpos()
     local oldword, newword, char
 
-    -- 统一提取当前选中区域的所有单词，用于补全
+    -- Collect all words in the current selection for completion
     local words = get_visual_words(sl, sr, el, er)
 
     if sl == el then

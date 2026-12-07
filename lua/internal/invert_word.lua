@@ -56,7 +56,7 @@ local defualt_word_map = {
 }
 
 local function get_cursor_word_info()
-    vim.cmd("normal! viw") -- 进入普通模式 执行viw
+    vim.cmd("normal! viw") -- enter normal mode, run viw
     local _,sr,_,er = get_visual_pos()
     feedkeys("<esc>","n")
 
@@ -66,7 +66,7 @@ end
 
 local function get_word_map()
     local word_map = {}
-    local filetype = vim.bo.filetype --获取当前文件类型
+    local filetype = vim.bo.filetype --get current filetype
     local special_map = {}
 
     if filetype == "lua" then
@@ -82,14 +82,14 @@ end
 
 local function change_line(sr,er,word)
     local line = api.nvim_get_current_line()
-    local line_front = string.sub(line,1,sr-1) -- 获取1到start row -1
-    local line_back = string.sub(line,er+1) --获取end row到结尾
+    local line_front = string.sub(line,1,sr-1) -- get from 1 to start row -1
+    local line_back = string.sub(line,er+1) --get from end row to the end
     api.nvim_set_current_line(line_front .. word .. line_back)
 
 
 end
 local function inver_word()
-    -- local cursor = api.nvim_win_get_cursor(0) --获取当前cursor位置
+    -- local cursor = api.nvim_win_get_cursor(0) --get current cursor position
     local oldword,sr,er = get_cursor_word_info() --start row,end row
     local word_map = get_word_map()
     if word_map[oldword] then

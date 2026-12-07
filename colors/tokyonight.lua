@@ -250,13 +250,13 @@ local function setcolor()
     LspInlayHint = { fg = c.fg_emphasis, italic = true },
 
     IndentLine = { fg = c.bg_highlight },
-    IndentLineCurrent = { fg = c.magenta }, -- 当前缩进线使用亮紫色
+    IndentLineCurrent = { fg = c.magenta }, -- bright purple for the current indent line
 
     GitSignsAdd = { fg = c.green },
     GitSignsChange = { fg = c.blue },
     GitSignsDelete = { fg = c.red },
 
-    -- 🌸 Dashboard 专属定制
+    --  Dashboard-specific customization
     DashboardKey = { fg = c.magenta, bold = true },
     DashboardDesc = { fg = c.blue },
     DashboardDate = { fg = c.teal },

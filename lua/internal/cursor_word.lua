@@ -3,34 +3,34 @@ local buffer = require('internal.util.buffer')
 local ns = api.nvim_create_namespace('cursor_word')
 local infos = {}
 
---- 寻找特定单词的位置闭包
+--- Closure that finds positions of a specific word
 ---@param str string
 ---@param pattern string
 ---@return function
 local function find_pos(str, pattern)
   local start_pos = 1
-  local pattern_len = #pattern -- 使用字节长度即可
+  local pattern_len = #pattern -- byte length is enough
 
   return function()
     while start_pos <= #str do
-      -- 加上 true 参数表示纯文本匹配，比正则匹配更快
+      -- true means plain-text match, faster than regex
       local found_pos = str:find(pattern, start_pos, true)
 
       if not found_pos then
         return nil
       end
 
-      -- 获取前一个和后一个字符，用于单词边界判定
+      -- Get prev/next chars for word-boundary detection
       local char_before_str = str:sub(found_pos - 1, found_pos - 1)
       local char_after_str = str:sub(found_pos + pattern_len, found_pos + pattern_len)
 
       start_pos = found_pos + 1
-      -- 判断是否是独立单词
+      -- Check if it's a standalone word
       if (char_before_str == '' or char_before_str:match('[^%w_]'))
          and (char_after_str == '' or char_after_str:match('[^%w_]'))
       then
-        -- str:find 返回的是 1-based 的字节索引
-        -- extmark 需要的是 0-based 的字节索引，直接减 1 
+        -- str:find returns 1-based byte indices
+        -- extmark needs 0-based byte indices, so subtract 1 
         return found_pos - 1
       end
     end
@@ -40,7 +40,7 @@ end
 local function on_win(_, winid, bufnr)
   if
     bufnr ~= api.nvim_get_current_buf()
-    -- 如果不限制只在 lsp_fts 里高亮，可以把下面这行注释掉
+    -- Comment out the line below to highlight beyond lsp_fts
     -- or not vim.iter(lsp_fts):any(function(v) return v == vim.bo[bufnr].ft end)
     or api.nvim_get_mode().mode:find('i')
   then

@@ -21,8 +21,8 @@ do
       ]])
     end)
 
-    -- cdef 可能因为其他模块已经声明过相同类型而失败，
-    -- 但 ml_get 仍然可能可以直接访问。
+    -- cdef may fail because another module already declared the same type,
+    -- but ml_get may still be directly accessible.
     local ok_symbol, symbol = pcall(function()
       return ffi.C.ml_get
     end)
@@ -54,7 +54,7 @@ local function get_line_ffi(row)
     return nil
   end
 
-  -- ml_get() 使用 1-based line number。
+  -- ml_get() uses 1-based line numbers.
   local ok, ptr = pcall(
     ml_get,
     row + 1
@@ -95,21 +95,21 @@ function M.is_loaded(buf)
     and api.nvim_buf_is_loaded(buf)
 end
 
----Buffer 是否有效并且已经加载到内存。
+---Whether the buffer is valid and loaded into memory.
 ---@param buf? integer
 ---@return boolean
 function M.is_available(buf)
   return M.is_loaded(buf)
 end
 
----是否为普通文件/编辑 Buffer。
+---Whether it is a normal file/edit buffer.
 ---
----会排除：
+---Excludes:
 ---  terminal
 ---  quickfix
 ---  prompt
 ---  nofile
----  help 等特殊 buffer。
+---  help and other special buffers.
 ---@param buf? integer
 ---@return boolean
 function M.is_normal(buf)
@@ -122,7 +122,7 @@ function M.is_normal(buf)
   return vim.bo[buf].buftype == ''
 end
 
----Buffer 是否可以修改。
+---Whether the buffer is modifiable.
 ---@param buf? integer
 ---@return boolean
 function M.is_editable(buf)
@@ -180,7 +180,7 @@ function M.changedtick(buf)
 end
 
 
----读取当前 Buffer 的一行。
+---Read a line from the current buffer.
 ---@param row integer 0-based
 ---@return string
 function M.get_current_line(row)
@@ -222,7 +222,7 @@ function M.get_current_line(row)
   return lines[1] or ''
 end
 
----读取任意 Buffer 的一行。
+---Read a line from an arbitrary buffer.
 ---@param buf? integer
 ---@param row integer 0-based
 ---@return string
@@ -266,7 +266,7 @@ function M.get_line(buf, row)
   return lines[1] or ''
 end
 
----读取一个行区间。
+---Read a line range.
 ---
 ---start_row: 0-based, inclusive
 ---end_row:   0-based, exclusive
@@ -311,7 +311,7 @@ function M.get_lines(
   return lines
 end
 
----读取任意文本区间。
+---Read an arbitrary text range.
 ---@param buf? integer
 ---@param start_row integer
 ---@param start_col integer
@@ -348,7 +348,7 @@ function M.get_text(
   return text
 end
 
----替换完整行。
+---Replace full lines.
 ---start_row: inclusive
 ---end_row:   exclusive
 ---@param buf? integer
@@ -384,7 +384,7 @@ function M.set_lines(
   return ok
 end
 
----替换一个文本区域。
+---Replace a text region.
 ---@param buf? integer
 ---@param start_row integer
 ---@param start_col integer
@@ -423,7 +423,7 @@ function M.set_text(
   return ok
 end
 
----获取某一行相对于整个 Buffer 开头的 byte offset。
+---Get the byte offset of a line relative to the start of the buffer.
 ---@param buf? integer
 ---@param row integer 0-based
 ---@return integer
@@ -451,7 +451,7 @@ function M.byte_offset(buf, row)
   return offset
 end
 
----把 (row, col) 转换成相对于整个 Buffer 的 byte offset。
+---Convert (row, col) to a byte offset relative to the start of the buffer.
 ---@param buf? integer
 ---@param row integer 0-based
 ---@param col integer 0-based byte column
@@ -471,7 +471,7 @@ function M.position_to_offset(
   return offset + (col or 0)
 end
 
----监听 Buffer 的实际文本变化。
+---Watch for actual text changes in the buffer.
 ---@param buf? integer
 ---@param opts table
 ---@return boolean
@@ -505,7 +505,7 @@ function M.attach(buf, opts)
           changedtick =
             changedtick,
 
-          -- 全部都是 0-based。
+          -- All are 0-based.
           first_row =
             first_row,
 

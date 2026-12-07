@@ -339,7 +339,7 @@ au('LspDetach', {
       vim.schedule(function()
         local current_client = vim.lsp.get_clients({ client_id = client_id })[1]
         if current_client then
-          current_client:stop(true) -- 这里的 true 代表 force stop（强制关闭）
+          current_client:stop(true) -- true here means force stop
         end
       end)
     end)
@@ -430,25 +430,25 @@ au('FileType', {
 ------------ user commands ------------
 
 -- vim.pack
--- 获取所有已安装插件的名称列表
+-- Get the list of all installed plugin names
 local function get_plugin_names(arg_lead)
   local installed = vim.pack.get(nil, { info = false })
   local names = {}
   for _, p in ipairs(installed) do
     local name = p.spec.name
-    -- 只添加匹配开头字符串的插件
+    -- Only add plugins matching the leading string
     if name:lower():find(arg_lead:lower(), 1, true) == 1 then
       table.insert(names, name)
     end
   end
-  -- 排序让补全列表更整洁
+  -- Sort to keep the completion list tidy
   table.sort(names)
   return names
 end
 
 uc('PackUpdate', function(opts)
   local targets = #opts.fargs > 0 and opts.fargs or nil
-  local force = opts.bang -- 如果输入了 PackUpdate! 则 opts.bang 为 true
+  local force = opts.bang -- opts.bang is true when PackUpdate! is used
   if targets then
     vim.notify('Checking updates for: ' .. table.concat(targets, ', '), vim.log.levels.INFO)
   else
@@ -457,12 +457,12 @@ uc('PackUpdate', function(opts)
   vim.pack.update(targets, { force = force })
 end, {
   nargs = '*',
-  bang = true, -- 声明支持 ! 符号
+  bang = true, -- Allow the ! bang
   complete = get_plugin_names,
   desc = 'Update plugins (use ! to skip confirmation)',
 })
 
--- :PackStatus 命令查看插件当前状态和版本
+-- :PackStatus checks plugin status and version
 uc('PackStatus', function(opts)
   local targets = #opts.fargs > 0 and opts.fargs or nil
   vim.pack.update(targets, { offline = true })
@@ -514,7 +514,7 @@ uc('PackDelete', function(opts)
     vim.notify('delete failed: ' .. tostring(err), vim.log.levels.ERROR)
   end
 end, {
-  nargs = '+', -- 允许传入一个或多个参数 (空格分隔，支持批量删除)
+  nargs = '+', -- Accept one or more args (space-separated, supports bulk delete)
   complete = get_plugin_names,
   desc = 'delete the Neovim plugin',
 })
@@ -536,7 +536,7 @@ end, {
   end,
 })
 uc('Build', function(args)
-  -- 如果用户没传参数，自动补上 '_build'，比如 cpp 变成 cpp_build
+  -- If no arg given, auto-append '_build', e.g. cpp -> cpp_build
   local target = args.args
   if target == '' then
     target = vim.bo.filetype .. '_build'
@@ -547,7 +547,7 @@ uc('Build', function(args)
 end, {
   nargs = '?',
   complete = function(arg)
-    -- 过滤出所有以 '_build' 结尾的命令供补全
+    -- Filter out commands ending with '_build' for completion
     local list = require('internal.code_running.code_running_commands').commands_list()
     local build_list = vim.tbl_filter(function(s)
       return s:match('_build$')

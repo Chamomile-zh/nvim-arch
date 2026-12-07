@@ -89,8 +89,8 @@ map.n({
   -- code_running
   ['<F5>'] = cmd('Run'),
   ['<F10>'] = cmd('Run center'),
-  ['<F6>'] = cmd('Build'), -- 默认悬浮小窗看编译状态
-  ['<F11>'] = cmd('Build center'), -- 居中大窗看复杂编译日志
+  ['<F6>'] = cmd('Build'), -- Default float window for build status
+  ['<F11>'] = cmd('Build center'), -- Centered large window for verbose build logs
   -- yazi
   ['<leader>ra'] = function()
     require('internal.yazi').yazi('edit')

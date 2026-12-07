@@ -165,17 +165,17 @@ local function load(pkg_name, events, cmd, ft, config)
   end
   return function()
     if events then
-      -- 1. 统一转换成数组，方便后续统一遍历 (应对传单字符串和传数组两种情况)
+      -- 1. Normalize to an array for unified iteration (handles string or array)
       if type(events) == 'string' then
         events = { events }
       end
 
       local standard_events = {}
 
-      -- 2. 遍历事件列表，分流处理
+      -- 2. Iterate events and route each
       for _, ev in ipairs(events) do
         if type(ev) == 'string' and ev:match('^User%s') then
-          -- 处理 User 事件 (提取 pattern)
+          -- Handle User events (extract pattern)
           local pattern_name = ev:sub(6)
           api.nvim_create_autocmd('User', {
             pattern = pattern_name,
@@ -186,12 +186,12 @@ local function load(pkg_name, events, cmd, ft, config)
             end,
           })
         else
-          -- 收集原生事件
+          -- Collect native events
           table.insert(standard_events, ev)
         end
       end
 
-      -- 3. 如果有原生事件，统一注册
+      -- 3. Register native events together
       if #standard_events > 0 then
         api.nvim_create_autocmd(standard_events, {
           group = group,

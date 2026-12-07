@@ -89,7 +89,7 @@ local function encode_tasks(tasks)
   return { tasks = encoded }
 end
 
--- 解析并规范化时间输入，返回 ok, normalized_time (HH:MM 或 nil)
+-- Parse and normalize time input, returns ok, normalized_time (HH:MM or nil)
 local function parse_time(input)
   local raw = vim.trim(input or '')
   if raw == '' then
@@ -109,7 +109,7 @@ local function parse_time(input)
   return true, string.format('%02d:%02d', hour, min)
 end
 
--- 解析并规范化日期输入，支持 YYYY-MM-DD、+Nd、tod/today、tom/tomorrow
+-- Parse and normalize date input: YYYY-MM-DD, +Nd, tod/today, tom/tomorrow
 local function parse_date(input)
   local raw = vim.trim(input or ''):lower()
   if raw == '' then
@@ -141,7 +141,7 @@ local function parse_date(input)
   return true, string.format('%04d-%02d-%02d', year, month, day)
 end
 
--- 链式弹窗收集任务的 title / time / deadline
+-- Chained prompts collecting task title / time / deadline
 local function prompt_task_form(opts, on_submit)
   opts = opts or {}
 

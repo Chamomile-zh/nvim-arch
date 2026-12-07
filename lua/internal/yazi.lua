@@ -51,7 +51,7 @@ local function yazi(open, opt)
   infos.bufnr, infos.winid =
     win:new_float(float_opt, true, true):bufopt('bufhidden', 'hide'):wininfo()
 
-  -- 校验路径，如果是 gitsigns 的虚拟路径或不存在，安全回退到当前工作目录
+  -- Validate path; fall back to cwd for gitsigns virtual paths or nonexistent paths
   local target = infos.filename
   if vim.fn.filereadable(target) == 0 and vim.fn.isdirectory(target) == 0 then
     target = infos.workpath

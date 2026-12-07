@@ -91,23 +91,23 @@ local function toggle_term(opt)
   end
   if opt == 'focus' then
     if not infos.winid or not api.nvim_win_is_valid(infos.winid) then
-      return -- 终端没打开，不做任何操作
+      return -- terminal not open, do nothing
     end
 
     local cur_win = api.nvim_get_current_win()
     if cur_win == infos.winid then
-      -- 当前在终端里：跳回之前的代码窗口
+      -- Currently in terminal: jump back to previous code window
       if infos.prev_win and api.nvim_win_is_valid(infos.prev_win) then
         api.nvim_set_current_win(infos.prev_win)
       else
         vim.cmd('wincmd p')
       end
-      vim.cmd('stopinsert') -- 退出终端的插入模式
+      vim.cmd('stopinsert') -- exit terminal insert mode
     else
-      -- 当前在代码里：重新聚焦到悬浮终端
+      -- Currently in code: refocus the floating terminal
       infos.prev_win = cur_win
       api.nvim_set_current_win(infos.winid)
-      vim.cmd('startinsert') -- 进入终端立刻进入插入模式
+      vim.cmd('startinsert') -- enter terminal and start insert immediately
     end
     return
   end

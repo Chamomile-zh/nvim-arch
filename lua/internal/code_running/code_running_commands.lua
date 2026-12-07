@@ -32,7 +32,7 @@ local commands = {
   },
   ['c_build'] = {
     command = 'gcc "$filename" -o "$runfile"',
-    -- 不写 modus，默认弹窗。这样如果代码有语法错误，你能第一时间在小窗里看到 gcc 的报错。
+    -- No modus = default float, so gcc syntax errors show up immediately in the small window.
   },
 
   ['cpp_build'] = {

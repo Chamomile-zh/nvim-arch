@@ -22,7 +22,7 @@ config.lspsaga = function()
     },
   })
 
-  -- symbol_in_winbar 的面包屑背景透明，避免和代码区背景不一致
+  -- Transparent breadcrumbs (symbol_in_winbar) background to match the code area
   vim.api.nvim_set_hl(0, 'WinBar', { bg = 'NONE' })
   vim.api.nvim_set_hl(0, 'WinBarNC', { bg = 'NONE' })
 end
@@ -170,9 +170,9 @@ config.fzflua = function()
     actions = {
       ['default'] = actions.file_edit,
       files = {
-        [1] = true, -- 保留默认绑定（ctrl-s/v/t、alt-q/Q），只覆盖 enter
+        [1] = true, -- Keep default binds (ctrl-s/v/t, alt-q/Q), only override enter
         ['enter'] = actions.file_edit,
-        ['ctrl-q'] = actions.file_sel_to_qf, -- 终端 Alt 键不可靠时，用 ctrl-q 送 quickfix
+        ['ctrl-q'] = actions.file_sel_to_qf, -- Use ctrl-q to send to quickfix when terminal Alt keys are unreliable
       },
     },
     lsp = { symbols = { symbol_style = 3 } },
@@ -242,12 +242,12 @@ config.noice = function()
         ['vim.lsp.util.convert_input_to_markdown_lines'] = true,
         ['vim.lsp.util.stylize_markdown'] = true,
       },
-      progress = { enabled = false }, -- 依旧关闭烦人的 LSP 进度条提示
+      progress = { enabled = false }, -- Keep the annoying LSP progress off
     },
-    -- 需要过滤的信息
+    -- Messages to filter
     routes = {
       -- {
-      --   -- 过滤打开rust文件不影响使用的错误提示
+      --   -- Filter the harmless error shown when opening rust files
       --   filter = {
       --     event = 'msg_show',
       --     kind = 'emsg',

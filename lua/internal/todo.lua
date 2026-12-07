@@ -58,7 +58,7 @@ local function update_todos(buf)
   local lines = api.nvim_buf_get_lines(buf, 0, -1, false)
 
   for i, line in ipairs(lines) do
-    -- 空行直接跳过
+    -- Skip empty lines
     if line ~= '' then
       for kw, opts in pairs(config) do
         each_plain_match(line, kw, function(col)
@@ -170,7 +170,7 @@ function M.fzf_todo(buffer_only)
 
     fzf.grep({
       search = search_pattern,
-      no_esc = true, -- 防止 fzf-lua 转义我们的高级正则表达式
+      no_esc = true, -- prevent fzf-lua from escaping our advanced regex
       prompt = 'Project Todos> ',
       winopts = { title = ' Workspace TODOs ', title_pos = 'center' },
     })

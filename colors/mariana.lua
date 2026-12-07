@@ -22,23 +22,23 @@ local cfg = {
 local colors = {
   black = '#000000',
   blue = '#6699cc',
-  blue_vib = '#5c99d6', -- blue-vibrant / accent
-  blue2 = '#4d5c6b', -- 半透明选区/当前行色
-  blue3 = '#303841', -- background
-  blue4 = '#65737e', -- selection_border
-  blue5 = '#5fb3b3', -- cyan / active_guide
-  blue6 = '#a6acb9', -- comment / separator
+  blue_vib = '#5c99d6',
+  blue2 = '#4d5c6b',
+  blue3 = '#303841',
+  blue4 = '#65737e',
+  blue5 = '#5fb3b3',
+  blue6 = '#a6acb9',
   green = '#99c794',
-  grey = '#333333', -- find_highlight_foreground
-  orange = '#fac863', -- caret / number / parameter
-  orange2 = '#f59335', -- invalid.deprecated
-  orange3 = '#f9ae57', -- find_highlight
+  grey = '#333333',
+  orange = '#fac863',
+  orange2 = '#f59335',
+  orange3 = '#f9ae57',
   pink = '#c594c5',
   red = '#ec5f67',
-  red2 = '#f97b58', -- keyword.operator
-  white = '#ffffff', -- punctuation.section
-  white2 = '#f7f7f7', -- invalid 前景
-  white3 = '#d8dee9', -- foreground
+  red2 = '#f97b58',
+  white = '#ffffff',
+  white2 = '#f7f7f7',
+  white3 = '#d8dee9',
 
   stack_guide = '#47757a',
   raw_bg = '#3f4b57',
@@ -57,7 +57,7 @@ local colors = {
   guide = '#424d56',
 }
 
--- 初始化
+-- init
 vim.cmd('highlight clear')
 if vim.fn.exists('syntax_on') == 1 then
   vim.cmd('syntax reset')
@@ -282,7 +282,7 @@ local function setcolor()
     ['@tag.attribute'] = { fg = c.pink },
     ['@tag.delimiter'] = { fg = c.blue5 },
 
-    -- 语言特例
+    -- language special cases
     ['@property.yaml'] = { fg = c.blue5 },
     ['@field.yaml'] = { fg = c.blue5 },
     ['@string.yaml'] = { fg = c.white3 },

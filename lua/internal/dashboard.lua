@@ -127,7 +127,7 @@ local function center_col(text, winid)
   local win_width = select(1, window.size(winid)) or vim.o.columns
   local text_width = vim.fn.strdisplaywidth(text)
 
-  -- 所有列坐标统一为 0-based。
+  -- All column coordinates are 0-based.
   return math.max(0, math.floor((win_width - text_width) / 2))
 end
 
@@ -339,15 +339,15 @@ local function render_image(buf, winid, pos, generation)
       return
     end
 
-    -- 图片只在 Dashboard 自己是当前活动窗口时显示。
-    -- Yazi / Lazygit / FzfLua 等浮窗取得焦点后，Dashboard 虽然仍然
-    -- 可见，但不应该继续保留 kitty 图片。
+    -- Show the image only when Dashboard is the active window.
+    -- After Yazi / Lazygit / FzfLua floats take focus, Dashboard stays
+    -- visible, but should not keep the kitty image.
     if not is_dashboard_active(buf, winid) then
       return
     end
 
-    -- require 放到 defer 内部：如果 image.nvim 是由 DashboardLoaded
-    -- 懒加载的，它有机会先完成加载，同时不改变 DashboardLoaded 的原有时序。
+    -- require inside defer: if image.nvim is lazy-loaded by DashboardLoaded
+    -- it gets to load first without changing DashboardLoaded's original timing.
     local ok_image, image_api = pcall(require, 'image')
     if not ok_image or not image_api then
       return
@@ -415,7 +415,7 @@ local function render_dashboard(buf, preferred_win)
 
   for i = 1, pos.total_lines do
     if i == config.layout.top_offset + 1 then
-      -- image.nvim 在关闭 virtual padding 时，给图片所在行留出足够宽度。
+      -- image.nvim reserves enough width for image rows when virtual padding is off.
       lines[i] = string.rep(' ', pos.image_left + pos.image_width)
     else
       lines[i] = ''
@@ -474,7 +474,7 @@ local function render_dashboard(buf, preferred_win)
 
       lines[row] = string.rep(' ', left) .. shortcut_text
 
-      -- highlight / cursor 都使用 byte column，并统一为 0-based。
+      -- highlight / cursor use byte columns, all 0-based.
       local key_start = left + 1
       local key_end = key_start + #shortcut.key
       local desc_start = left + #key_text + config.layout.key_desc_spacing
@@ -646,7 +646,7 @@ local function setup_keymaps(buf)
         return
       end
 
-      -- 清掉当前图片，并取消还没有执行的旧图片渲染任务。
+      -- Clear current image and cancel pending old image render tasks.
       invalidate_image_render()
 
       local action = shortcut.action
@@ -664,7 +664,7 @@ local function setup_keymaps(buf)
         action()
       end
 
-      -- 对快速打开/关闭的 picker 保留原来的恢复行为。
+      -- Preserve original restore behavior for quickly opened/closed pickers.
       vim.defer_fn(function()
         if
           api.nvim_buf_is_valid(buf)
@@ -739,9 +739,9 @@ local function setup_lifecycle(buf, winid, options)
     end,
   })
 
-  -- laststatus / showtabline 是全局选项。
-  -- 离开 Dashboard window（包括切换 split、tabpage、PackStatus confirmation tab）
-  -- 时立即恢复，不能等到 Dashboard buffer 被 wipe。
+  -- laststatus / showtabline are global options.
+  -- Leaving Dashboard window (switch split/tabpage/PackStatus confirm tab)
+  -- restores immediately; cannot wait until the Dashboard buffer is wiped.
   winleave_autocmd = api.nvim_create_autocmd('WinLeave', {
     group = group,
     callback = function()
@@ -750,17 +750,17 @@ local function setup_lifecycle(buf, winid, options)
       end
 
       if api.nvim_get_current_win() == winid and window.get_buf(winid) == buf then
-        -- Dashboard 只要失去焦点就隐藏图片。
-        -- 这覆盖了通过全局映射打开 Yazi / Lazygit / terminal float 等
-        -- 不经过 Dashboard shortcut handler 的情况。
+        -- Hide the image as soon as Dashboard loses focus.
+        -- This covers Yazi / Lazygit / terminal float opened via global maps
+        -- without going through the Dashboard shortcut handler.
         invalidate_image_render()
         options.restore_global()
       end
     end,
   })
 
-  -- FzfLua / 临时浮窗 / 其他 tab 关闭后重新进入 Dashboard 时，
-  -- 重新应用 Dashboard 的全局 UI 选项，并在需要时恢复图片。
+  -- After FzfLua / temp floats / other tabs close and Dashboard is re-entered,
+  -- re-apply Dashboard's global UI options and restore the image if needed.
   local enter_scheduled = false
 
   local function schedule_dashboard_enter()
@@ -796,7 +796,7 @@ local function setup_lifecycle(buf, winid, options)
     callback = schedule_dashboard_enter,
   })
 
-  -- BufWinLeave / BufWipeout 只负责 Dashboard 自身真正离开窗口后的最终清理。
+  -- BufWinLeave / BufWipeout only handle final cleanup after Dashboard truly leaves the window.
   api.nvim_create_autocmd({ 'BufWinLeave', 'BufWipeout' }, {
     buffer = buf,
     group = group,
@@ -813,13 +813,13 @@ end
 function M.show(force)
   local current_buf = api.nvim_get_current_buf()
 
-  -- Dashboard 已经在当前窗口时，把命令当作刷新。
+  -- Treat the command as a refresh when Dashboard is already in the current window.
   if vim.bo[current_buf].filetype == 'dashboard' then
     render_dashboard(current_buf, api.nvim_get_current_win())
     return
   end
 
-  -- 如果另一个窗口已经显示 Dashboard，直接跳过去，不创建第二份全局状态。
+  -- If another window already shows Dashboard, jump to it instead of creating a second global state.
   if state.buf and api.nvim_buf_is_valid(state.buf) then
     local wins = window.for_buffer(state.buf)
     if wins[1] then
@@ -867,7 +867,7 @@ api.nvim_create_autocmd('ColorScheme', {
 })
 
 api.nvim_create_user_command('Dashboard', function()
-  -- 显式执行 :Dashboard 时允许从普通文件打开一个独立 scratch buffer。
+  -- Explicit :Dashboard allows opening a standalone scratch buffer from a normal file.
   M.show(true)
 end, {})
 

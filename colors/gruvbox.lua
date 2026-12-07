@@ -9,7 +9,7 @@ local colors = {
   fg2 = '#d5c4a1',
   fg3 = '#bdae93',
   fg4 = '#a89984',
-  red = '#ff461f', -- 朱砂色
+  red = '#ff461f',
   dred = '#cc241d',
   green = '#b8bb26',
   dgreen = '#98971a',
@@ -18,8 +18,8 @@ local colors = {
   lyellow = '#d8ff1f',
   blue = '#458588',
   dblue = '#83a598',
-  cyan = '#1fd8ff', -- 青蓝色
-  dcyan = '#a59aca', -- 雪青色
+  cyan = '#1fd8ff',
+  dcyan = '#a59aca',
   purple = '#d3869b',
   dpurple = '#b16286',
   aqua = '#8ec07c',
@@ -28,8 +28,8 @@ local colors = {
   dorange = '#d65d0e',
   gray = '#928374',
   lgray = '#ebeee8',
-  violet = '#a9a1e1', -- 紫罗兰
-  magenta = '#c678dd', -- 品红色
+  violet = '#a9a1e1',
+  magenta = '#c678dd',
 }
 
 local function setcolor()
