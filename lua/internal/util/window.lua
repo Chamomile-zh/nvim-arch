@@ -45,8 +45,8 @@ end
 ---@param opts table {row: string|number, col: string|number, width: integer, height: integer}
 ---@param ui table {height: integer, width: integer}
 ---@param anchor string
----@return number row
----@return number col
+---@return integer row
+---@return integer col
 local function get_position(opts, ui, anchor)
   local row
   local col
@@ -62,9 +62,9 @@ local function get_position(opts, ui, anchor)
     row = opts.row
   elseif opts.row == 'c' then
     if vertical_anchor == 'S' then
-      row = (ui.height + opts.height) / 2
+      row = math.floor((ui.height + opts.height) / 2)
     else
-      row = (ui.height - opts.height) / 2
+      row = math.floor((ui.height - opts.height) / 2)
     end
   elseif opts.row == 't' then
     row = vertical_anchor == 'S' and opts.height or 0
@@ -82,9 +82,9 @@ local function get_position(opts, ui, anchor)
     col = opts.col
   elseif opts.col == 'c' then
     if horizontal_anchor == 'E' then
-      col = (ui.width + opts.width) / 2
+      col = math.floor((ui.width + opts.width) / 2)
     else
-      col = (ui.width - opts.width) / 2
+      col = math.floor((ui.width - opts.width) / 2)
     end
   elseif opts.col == 'l' then
     col = horizontal_anchor == 'E' and opts.width or 0
@@ -100,9 +100,9 @@ end
 ---@param opts table
 ---@return table
 local function make_floating_popup_options(opts)
-  local ui = api.nvim_list_uis()[1] or {
+  local ui = {
     width = vim.o.columns,
-    height = vim.o.lines,
+    height = math.max(1, vim.o.lines - vim.o.cmdheight),
   }
 
   local conf = vim.deepcopy(opts)
@@ -259,6 +259,23 @@ function win.size(winid)
   end
 
   return width, height
+end
+
+---Get drawable text width of a window (excluding number/sign/fold columns).
+---@param winid? integer
+---@return integer?
+function win.text_width(winid)
+  winid = normalize_win(winid)
+
+  if not api.nvim_win_is_valid(winid) then
+    return nil
+  end
+
+  local width = api.nvim_win_get_width(winid)
+  local info = vim.fn.getwininfo(winid)[1]
+  local textoff = info and info.textoff or 0
+
+  return math.max(1, width - textoff)
 end
 
 ---Get visible line range of a window.
@@ -449,18 +466,13 @@ function win:new_float(float_opt, enter, force)
   local bufnr = opts.bufnr
   opts.bufnr = nil
 
+  local created_buf = false
   if not bufnr or not api.nvim_buf_is_valid(bufnr) then
-    bufnr = api.nvim_create_buf(false, false)
+    bufnr = api.nvim_create_buf(false, true)
+    created_buf = true
   end
 
-  -- force=true enables the shorthand positioning used by the existing config:
-  --
-  --   row = 't' | 'c' | 'b'
-  --   col = 'l' | 'c' | 'r'
-  --   width/height may be fractions of the UI.
-
   local config
-
   if force then
     config = make_floating_popup_options(opts)
   else
@@ -471,11 +483,19 @@ function win:new_float(float_opt, enter, force)
     )
   end
 
-  local winid = api.nvim_open_win(
+  local ok, winid = pcall(
+    api.nvim_open_win,
     bufnr,
     enter,
     config
   )
+
+  if not ok then
+    if created_buf and api.nvim_buf_is_valid(bufnr) then
+      pcall(api.nvim_buf_delete, bufnr, { force = true })
+    end
+    error(winid)
+  end
 
   return setmetatable({
     bufnr = bufnr,
