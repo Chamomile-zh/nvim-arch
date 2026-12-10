@@ -1,9 +1,21 @@
 require('keymap.remap')
+local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
 local map = require('core.keymap')
 local cmd = map.cmd
 local api = vim.api
 
 map.n({
+  -- multicurosr
+['<Esc>'] = function()
+    if #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0 then
+      vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
+      vim.cmd('nohlsearch')
+    else
+      vim.cmd('nohlsearch')
+    end
+  end,
+  -- dir
+['-'] = { rhs = '<Plug>(nvim-dir-up)', remap = true, desc = 'Open parent directory'},
   -- typst
   ["<leader>tp"] = cmd('TypstPreviewToggle'),
   -- fzflua

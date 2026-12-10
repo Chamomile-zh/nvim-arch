@@ -392,7 +392,8 @@ function pd.filesize()
     stl = get_filesize,
     name = 'filesize',
     default = get_filesize(),
-    event = { 'BufEnter', 'BufModifiedSet' },
+    -- event = { 'BufEnter', 'BufModifiedSet' },
+    event = { 'BufEnter','OptionSet modified'},
   }
 
   result.attr = stl_attr('StatusLineFilesize')

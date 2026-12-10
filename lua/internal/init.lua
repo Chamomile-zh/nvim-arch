@@ -33,7 +33,7 @@ au('UIEnter', {
   callback = function()
     startuptime()
     -- colorscheme use this instead of use :colorscheme
-    vim.cmd.colorscheme('gruvbox') -- solarized  tokyonight gruvbox nord mariana
+    vim.cmd.colorscheme('solarized') -- solarized  tokyonight gruvbox nord mariana
     vim.schedule(function()
       -- dashboard
       require('internal.dashboard').show()
@@ -260,13 +260,27 @@ au('TermOpen', {
   end,
 })
 
--- highlight the yank post for a while
-au('TextYankPost', {
+local has_wl_copy = vim.fn.executable('wl-copy') == 1
+
+-- highlight yank & put operations, and persist '+' register on Wayland
+au({ 'TextYankPost', 'TextPutPost' }, {
   group = edit_group,
-  callback = function()
-    vim.hl.on_yank({ higroup = 'Visual', timeout = 200 })
-    if vim.v.event.regname == '+' then
-      vim.system({ 'wl-copy' }, { stdin = vim.fn.getreg('+') })
+  callback = function(ev)
+    vim.hl.hl_op({
+      higroup = ev.event == 'TextYankPost' and 'Visual' or 'DiffAdd',
+      timeout = 200,
+    })
+
+    if has_wl_copy and ev.event == 'TextYankPost' and vim.v.event.regname == '+' then
+      local content = vim.fn.getreg('+')
+      if content ~= '' then
+        vim.system({ 'wl-copy' }, {
+          stdin = content,
+          stdout = false,
+          stderr = false,
+          detach = true,
+        })
+      end
     end
   end,
 })

@@ -107,13 +107,10 @@ vim.defer_fn(function()
 
   -- Register all event listeners
   for event, _ in pairs(events) do
-    local pattern = nil
-    local event_name = event
-    if event:find('^User ') then
-      event_name = 'User'
-      pattern = vim.split(event, '%s')[2]
+local event_name, pattern = event:match('^(%S+)%s+(.+)$')
+    if not event_name then
+      event_name = event
     end
-
     api.nvim_create_autocmd(event_name, {
       pattern = pattern,
       callback = function(args)

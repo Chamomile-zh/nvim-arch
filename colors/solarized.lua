@@ -118,7 +118,8 @@ local function setcolor()
     CursorLine = { bg = c.cursorline_bg },
     CursorLineNr = { fg = c.base1, bold = true },
     LineNr = { fg = c.fg_comment },
-    WinSeparator = { fg = c.bg_highlight, bg = c.bg },
+    -- WinSeparator = { fg = c.bg_highlight, bg = c.bg },
+    WinSeparator = { fg = c.bg_highlight },
 
     -- Visual & Search
     Visual = { reverse = true },

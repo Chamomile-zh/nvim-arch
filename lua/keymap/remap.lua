@@ -9,7 +9,7 @@ map.i({
 
 map.n({
   ['W'] = cmd('w'),
-  ['Q'] = cmd('q'),
+  ['<leader>q'] = cmd('q'),
   ['B'] = cmd('bd'),
   ['ca'] = cmd('silent %y+'),
   ['<leader>sc'] = cmd('set spell!'),

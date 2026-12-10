@@ -79,6 +79,15 @@ local function merge(t, n)
   return t
 end
 
+local function normalize_remap(opts)
+  if opts.remap ~= nil then
+    opts.noremap = not opts.remap
+    opts.remap = nil
+  elseif opts.noremap == nil then
+    opts.noremap = true
+  end
+end
+
 local function index(self, key)
   assert(type(key) == 'string', 'invalid key')
 
@@ -112,12 +121,7 @@ local function index(self, key)
       opts = opts_copy
     end
 
-    if opts.remap then
-      opts.remap = nil
-      opts.noremap = true
-    elseif opts.noremap == nil then
-      opts.noremap = true
-    end
+    normalize_remap(opts)
 
     local replace_keycodes = opts.replace_keycodes
 
@@ -144,19 +148,20 @@ local function index(self, key)
         map(mode, arg1, arg2, opts)
       end
     else
-      -- Batch mapping: supports string/function/{rhs,desc} table
+      -- Batch mapping: supports string/function/{rhs,desc,remap,expr,...} table
       for lhs, rhs_entry in pairs(maps) do
-        -- Independent option copy per mapping to avoid desc leaking
         local loop_opts = {}
         merge(loop_opts, opts)
 
         local rhs
-        -- Support { rhs = xxx, desc = 'xxx' } format
         if type(rhs_entry) == 'table' then
-          rhs = rhs_entry.rhs
-          if rhs_entry.desc then
-            loop_opts.desc = rhs_entry.desc
+          rhs = rhs_entry.rhs or rhs_entry[1]
+          for k, v in pairs(rhs_entry) do
+            if k ~= 'rhs' and k ~= 1 then
+              loop_opts[k] = v
+            end
           end
+          normalize_remap(loop_opts)
         else
           rhs = rhs_entry
         end
@@ -197,48 +202,6 @@ local function new(opts)
   }, mt)
 end
 
----# Keymap definitions
----
-------
----*Examples:*
----- Basic normal mode mapping
----```lua
----  map.n('a', ':a<CR>')
----```
----- Multiple modes: normal and visual mode
----```lua
----  map.nx('b', ':b<CR>')
----```
----- `a` is `:map`, `b` is `:map!`
----```lua
----  map.a('c', ':c<CR>')
----  map.b('d', ':d<CR>')
----```
----- Attributes
----```lua
----  map.n('e', ':e<CR>', { buf=0, remap=true })
----```
----- Lua function
----```lua
----  map.n('f', function() print('f') end)
----```
----- Batch
----```lua
----  map.n({ g = ':g<CR>', h = ':h<CR>' }, { expr=true })
----```
----
-------
----*Map table:*
---- KEY      | a n b i c v x s o t l
--------------|-----------------------
---- Normal   | ✓ ✓
---- Insert   |     ✓ ✓             ✓
---- Command  |     ✓   ✓
---- Visual   | ✓         ✓ ✓
---- Select   | ✓         ✓   ✓
---- Operator |                 ✓
---- Terminal |                   ✓
---- Lang-Arg |                     ✓
 local map = new()
 
 return map
