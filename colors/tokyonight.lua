@@ -78,11 +78,12 @@ local function setcolor()
   local groups = {
     -- Core Editor Surface
     Normal = { fg = c.fg },
+    NormalNC = { link = 'Normal' },
     EndOfBuffer = { fg = c.bg },
     CursorLine = { bg = c.cursorline_bg },
     CursorLineNr = { fg = c.orange, bold = true },
     LineNr = { fg = c.fg_comment },
-    WinSeparator = { fg = c.bg_highlight, bg = c.bg },
+    WinSeparator = { fg = c.bg_highlight },
 
     -- Visual & Search
     Visual = { reverse = true },
@@ -126,9 +127,11 @@ local function setcolor()
     WhiteSpace = { fg = c.bg_highlight },
 
     -- Popup Menu
-    Pmenu = { fg = c.fg, bg = c.float_bg },
+    Pmenu = { fg = c.fg, bg = 'NONE' },
+    PmenuKind = { link = 'Pmenu' },
+    PmenuExtra = { link = 'Pmenu' },
     PmenuSel = { fg = c.bg, bg = c.blue, bold = true },
-    PmenuSbar = { bg = c.float_bg },
+    PmenuSbar = { bg = 'NONE' },
     PmenuThumb = { bg = c.fg_comment },
     PmenuBorder = { fg = c.bg_highlight },
 
@@ -137,9 +140,21 @@ local function setcolor()
     WinBarNC = { fg = c.bg_highlight, bg = 'NONE' },
 
     -- Float & Borders
-    NormalFloat = { bg = c.float_bg },
-    FloatBorder = { fg = c.blue, bg = c.float_bg },
+    NormalFloat = { bg = 'NONE' },
+    FloatBorder = { fg = c.blue },
+    FloatTitle = { link = 'Title' },
+    FloatFooter = { link = 'FloatTitle' },
+    SignColumn = { bg = 'NONE' },
+    FoldColumn = { fg = c.fg_comment },
     Title = { fg = c.blue, bold = true },
+
+    -- Completion surfaces inherit the transparent editor highlights.
+    BlinkCmpMenu = { link = 'Pmenu' },
+    BlinkCmpMenuBorder = { link = 'PmenuBorder' },
+    BlinkCmpDoc = { link = 'NormalFloat' },
+    BlinkCmpDocBorder = { link = 'FloatBorder' },
+    BlinkCmpSignatureHelp = { link = 'NormalFloat' },
+    BlinkCmpSignatureHelpBorder = { link = 'FloatBorder' },
 
     -- Messages & Misc
     ErrorMsg = { fg = c.red, bold = true },

@@ -1,6 +1,5 @@
 -- Configuration options
 -- vim.g.mariana_italic         = false
--- vim.g.mariana_transparent    = true
 -- vim.g.mariana_dim_cursorline = true
 -- vim.g.mariana_dim_inactive   = true
 
@@ -14,7 +13,6 @@ end
 
 local cfg = {
   italic = opt('mariana_italic', false),
-  transparent = opt('mariana_transparent', false),
   dim_cursorline = opt('mariana_dim_cursorline', false),
   dim_inactive = opt('mariana_dim_inactive', false),
 }
@@ -68,8 +66,8 @@ vim.g.colors_name = 'mariana'
 local function setcolor()
   local c = colors
   local it = cfg.italic
-  local bg = cfg.transparent and 'NONE' or c.blue3
-  local bg_float = cfg.transparent and 'NONE' or c.ui_bar
+  -- Editor gutters, documentation and diagnostic floats are always transparent.
+  local bg, bg_float = 'NONE', 'NONE'
   local cursorline = cfg.dim_cursorline and c.cursorline_dim or c.blue2
 
   local groups = {
@@ -79,6 +77,7 @@ local function setcolor()
     NormalFloat = { fg = c.white3, bg = bg_float },
     FloatBorder = { fg = c.blue4, bg = bg_float },
     FloatTitle = { fg = c.blue_vib, bg = bg_float, bold = true },
+    FloatFooter = { link = 'FloatTitle' },
 
     Cursor = { fg = c.blue3, bg = c.orange },
     lCursor = { link = 'Cursor' },
@@ -103,7 +102,7 @@ local function setcolor()
     Whitespace = { fg = '#4a545f' },
     SpecialKey = { fg = '#4a545f' },
     Conceal = { fg = c.blue4 },
-    EndOfBuffer = { fg = cfg.transparent and c.blue3 or bg },
+    EndOfBuffer = { fg = c.blue3 },
     MatchParen = { fg = c.orange, underline = true },
 
     Visual = { reverse = true },
@@ -135,19 +134,19 @@ local function setcolor()
     -- ─── UI Components ───────────────────────────────────────────────────
     StatusLine = { fg = c.blue6, bg = 'NONE' },
     StatusLineNC = { fg = c.blue4, bg = 'NONE' },
-    TabLine = { fg = c.blue4, bg = c.ui_deep },
-    TabLineFill = { bg = c.ui_deep },
+    TabLine = { fg = c.blue4, bg = 'NONE' },
+    TabLineFill = { bg = 'NONE' },
     TabLineSel = { fg = c.white3, bg = c.blue3, bold = true },
     WinBar = { fg = c.blue6, bg = 'NONE' },
     WinBarNC = { fg = c.blue4, bg = 'NONE' },
 
-    Pmenu = { fg = c.white3, bg = c.ui_bar },
+    Pmenu = { fg = c.white3, bg = 'NONE' },
     PmenuSel = { fg = c.white3, bg = c.blue2, bold = true },
-    PmenuKind = { fg = c.blue5, bg = c.ui_bar },
+    PmenuKind = { fg = c.blue5, bg = 'NONE' },
     PmenuKindSel = { fg = c.blue5, bg = c.blue2 },
-    PmenuExtra = { fg = c.blue4, bg = c.ui_bar },
+    PmenuExtra = { fg = c.blue4, bg = 'NONE' },
     PmenuExtraSel = { fg = c.blue6, bg = c.blue2 },
-    PmenuSbar = { bg = c.ui_deep },
+    PmenuSbar = { bg = 'NONE' },
     PmenuThumb = { bg = c.blue4 },
     WildMenu = { link = 'PmenuSel' },
 
@@ -411,16 +410,16 @@ local function setcolor()
     IndentLineCurrent = { fg = c.blue5 },
 
     -- Telescope
-    TelescopeNormal = { fg = c.white3, bg = c.ui_bar },
-    TelescopeBorder = { fg = c.ui_deep, bg = c.ui_bar },
-    TelescopeTitle = { fg = c.blue3, bg = c.blue_vib, bold = true },
-    TelescopePromptNormal = { fg = c.white3, bg = c.ui_light },
-    TelescopePromptBorder = { fg = c.ui_light, bg = c.ui_light },
-    TelescopePromptTitle = { fg = c.grey, bg = c.orange, bold = true },
+    TelescopeNormal = { fg = c.white3, bg = 'NONE' },
+    TelescopeBorder = { fg = c.ui_deep, bg = 'NONE' },
+    TelescopeTitle = { fg = c.blue3, bg = 'NONE', bold = true },
+    TelescopePromptNormal = { fg = c.white3, bg = 'NONE' },
+    TelescopePromptBorder = { fg = c.ui_light, bg = 'NONE' },
+    TelescopePromptTitle = { fg = c.grey, bg = 'NONE', bold = true },
     TelescopePromptPrefix = { fg = c.orange },
     TelescopePromptCounter = { fg = c.blue4 },
-    TelescopePreviewTitle = { fg = c.blue3, bg = c.blue5, bold = true },
-    TelescopeResultsTitle = { fg = c.ui_bar, bg = c.ui_bar },
+    TelescopePreviewTitle = { fg = c.blue3, bg = 'NONE', bold = true },
+    TelescopeResultsTitle = { fg = c.ui_bar, bg = 'NONE' },
     TelescopeSelection = { fg = c.white3, bg = c.blue2 },
     TelescopeSelectionCaret = { fg = c.orange, bg = c.blue2 },
     TelescopeMultiSelection = { fg = c.pink },
@@ -461,14 +460,18 @@ local function setcolor()
     BlinkCmpMenu = { link = 'Pmenu' },
     BlinkCmpMenuBorder = { link = 'FloatBorder' },
     BlinkCmpMenuSelection = { link = 'PmenuSel' },
+    BlinkCmpDoc = { link = 'NormalFloat' },
+    BlinkCmpDocBorder = { link = 'FloatBorder' },
+    BlinkCmpSignatureHelp = { link = 'NormalFloat' },
+    BlinkCmpSignatureHelpBorder = { link = 'FloatBorder' },
     BlinkCmpLabelMatch = { fg = c.orange3, bold = true },
     BlinkCmpLabelDeprecated = { fg = c.blue4, strikethrough = true },
     BlinkCmpKind = { fg = c.blue5 },
 
     -- File Trees
-    NvimTreeNormal = { fg = c.blue6, bg = c.ui_bar },
-    NvimTreeNormalNC = { fg = c.blue6, bg = c.ui_bar },
-    NvimTreeWinSeparator = { fg = c.ui_deep, bg = c.ui_bar },
+    NvimTreeNormal = { fg = c.blue6, bg = 'NONE' },
+    NvimTreeNormalNC = { fg = c.blue6, bg = 'NONE' },
+    NvimTreeWinSeparator = { fg = c.ui_deep, bg = 'NONE' },
     NvimTreeRootFolder = { fg = c.pink, bold = true },
     NvimTreeFolderName = { fg = c.blue6 },
     NvimTreeOpenedFolderName = { fg = c.white3, bold = true },
@@ -484,8 +487,8 @@ local function setcolor()
     NvimTreeGitDeleted = { fg = c.red },
     NvimTreeCursorLine = { bg = c.blue2 },
 
-    NeoTreeNormal = { fg = c.blue6, bg = c.ui_bar },
-    NeoTreeNormalNC = { fg = c.blue6, bg = c.ui_bar },
+    NeoTreeNormal = { fg = c.blue6, bg = 'NONE' },
+    NeoTreeNormalNC = { fg = c.blue6, bg = 'NONE' },
     NeoTreeDirectoryName = { fg = c.blue6 },
     NeoTreeDirectoryIcon = { fg = c.blue6 },
     NeoTreeRootName = { fg = c.pink, bold = true },
@@ -500,8 +503,8 @@ local function setcolor()
     WhichKeyGroup = { fg = c.blue },
     WhichKeyDesc = { fg = c.white3 },
     WhichKeySeparator = { fg = c.blue4 },
-    WhichKeyFloat = { bg = c.ui_bar },
-    WhichKeyBorder = { fg = c.blue4, bg = c.ui_bar },
+    WhichKeyFloat = { bg = 'NONE' },
+    WhichKeyBorder = { fg = c.blue4, bg = 'NONE' },
 
     NotifyERRORBorder = { fg = c.red },
     NotifyWARNBorder = { fg = c.orange },
@@ -520,11 +523,11 @@ local function setcolor()
     NotifyTRACETitle = { fg = c.pink, bold = true },
 
     -- Bufferline
-    BufferLineFill = { bg = c.ui_deep },
-    BufferLineBackground = { fg = c.blue4, bg = c.ui_deep },
+    BufferLineFill = { bg = 'NONE' },
+    BufferLineBackground = { fg = c.blue4, bg = 'NONE' },
     BufferLineBufferSelected = { fg = c.white3, bg = c.blue3, bold = true },
     BufferLineIndicatorSelected = { fg = c.blue_vib, bg = c.blue3 },
-    BufferLineModified = { fg = c.orange, bg = c.ui_deep },
+    BufferLineModified = { fg = c.orange, bg = 'NONE' },
     BufferLineModifiedSelected = { fg = c.orange, bg = c.blue3 },
 
     -- Misc Plugins
@@ -537,8 +540,8 @@ local function setcolor()
     MiniStatuslineModeVisual = { fg = c.blue3, bg = c.pink, bold = true },
     MiniStatuslineModeReplace = { fg = c.blue3, bg = c.red, bold = true },
     MiniStatuslineModeCommand = { fg = c.grey, bg = c.orange, bold = true },
-    MiniStatuslineDevinfo = { fg = c.blue6, bg = c.ui_light },
-    MiniStatuslineFilename = { fg = c.blue6, bg = c.ui_bar },
+    MiniStatuslineDevinfo = { fg = c.blue6, bg = 'NONE' },
+    MiniStatuslineFilename = { fg = c.blue6, bg = 'NONE' },
 
     -- ─── Built-in ft ─────────────────────────────────────────────────────
     htmlTag = { fg = c.blue5 },
@@ -553,8 +556,8 @@ local function setcolor()
     cssBraces = { fg = c.white },
     markdownHeadingDelimiter = { fg = c.red2 },
     markdownH1 = { bold = true },
-    markdownCode = { bg = c.raw_bg_inline },
-    markdownCodeBlock = { bg = c.raw_bg },
+    markdownCode = { bg = 'NONE' },
+    markdownCodeBlock = { bg = 'NONE' },
     markdownLinkText = { fg = c.blue },
     markdownUrl = { fg = c.blue },
     markdownListMarker = { fg = c.orange },

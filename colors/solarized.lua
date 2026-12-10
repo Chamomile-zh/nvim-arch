@@ -113,12 +113,13 @@ end, {})
 local function setcolor()
   local groups = {
     -- Core Editor Surface
-    Normal = { fg = c.fg },
+    Normal = { fg = c.fg  },
+    NormalNC = { link = 'Normal' },
     EndOfBuffer = { fg = c.bg },
     CursorLine = { bg = c.cursorline_bg },
     CursorLineNr = { fg = c.base1, bold = true },
     LineNr = { fg = c.fg_comment },
-    -- WinSeparator = { fg = c.bg_highlight, bg = c.bg },
+    -- WinSeparator = { fg = c.bg_highlight, bg = c.bg },-- overshadow the separate line
     WinSeparator = { fg = c.bg_highlight },
 
     -- Visual & Search
@@ -163,9 +164,11 @@ local function setcolor()
     WhiteSpace = { fg = c.base04 },
 
     -- Popup Menu
-    Pmenu = { fg = c.fg, bg = c.base02 },
+    Pmenu = { fg = c.fg, bg = 'NONE' },
+    PmenuKind = { link = 'Pmenu' },
+    PmenuExtra = { link = 'Pmenu' },
     PmenuSel = { fg = c.bg, bg = c.fg },
-    PmenuSbar = { bg = c.base02 },
+    PmenuSbar = { bg = 'NONE' },
     PmenuThumb = { bg = c.base01 },
     PmenuBorder = { fg = c.fg_comment },
     -- Winbar
@@ -188,9 +191,19 @@ local function setcolor()
     LspSagaSignatureHelpBorder = { fg = c.green },
 
     -- Float & Borders
-    NormalFloat = { bg = c.base02 },
-    FloatBorder = { fg = blend(c.fg_comment, 0.40), bg = c.bg },
+    NormalFloat = { bg = 'NONE' },
+    FloatBorder = { fg = blend(c.fg_comment, 0.40) },
+    FloatTitle = { link = 'Title' },
+    FloatFooter = { link = 'FloatTitle' },
     Title = { fg = c.yellow, bold = true },
+
+    -- Completion surfaces inherit the transparent editor highlights.
+    BlinkCmpMenu = { link = 'Pmenu' },
+    BlinkCmpMenuBorder = { link = 'PmenuBorder' },
+    BlinkCmpDoc = { link = 'NormalFloat' },
+    BlinkCmpDocBorder = { link = 'FloatBorder' },
+    BlinkCmpSignatureHelp = { link = 'NormalFloat' },
+    BlinkCmpSignatureHelpBorder = { link = 'FloatBorder' },
     FloatWin = { fg = c.fg },
     CursorColumn = { link = 'CursorLine' },
     CursorWord = { underline = true },
@@ -198,9 +211,9 @@ local function setcolor()
     Conceal = { fg = c.blue },
     SpecialKey = { fg = c.fg_comment },
     MoreMsg = { fg = c.yellow, bold = true },
-    SignColumn = { bg = c.bg },
+    SignColumn = { bg = 'NONE' },
     Folded = { fg = c.fg_comment, bg = c.cursorline_bg, italic = true },
-    FoldColumn = { fg = c.fg_comment, bg = c.bg },
+    FoldColumn = { fg = c.fg_comment },
     vCursor = { link = 'Cursor' },
     iCursor = { link = 'Cursor' },
     lCursor = { link = 'Cursor' },
