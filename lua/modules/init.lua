@@ -63,6 +63,12 @@ local specs = {
     config = conf.image,
   },
   {
+    'MeanderingProgrammer/render-markdown.nvim',
+    ft = { 'markdown', 'mdx' },
+    cmd = 'RenderMarkdown',
+    config = conf.render_markdown,
+  },
+  {
     'chomosuke/typst-preview.nvim',
     ft = 'typst',
     version = vim.version.range('^1'),

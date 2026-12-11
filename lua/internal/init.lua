@@ -198,19 +198,21 @@ au('BufWritePre', {
 })
 
 -- markdown_table_format
-au('InsertLeave', {
+au('FileType', {
   group = edit_group,
-  pattern = '*.md',
-  callback = function()
-    require('internal.markdown_table_format').format_markdown_table()
-  end,
-})
+  pattern = { 'markdown', 'mdx' },
+  callback = function(ev)
+    au('InsertLeave', {
+      group = edit_group,
+      buffer = ev.buf,
+      callback = function()
+        require('internal.markdown_table_format').format_markdown_table()
+      end,
+    })
 
-au('TextChangedI', {
-  group = edit_group,
-  pattern = '*.md',
-  callback = function()
-    require('internal.markdown_table_format').format_markdown_table_lines()
+    vim.keymap.set('i', '|', function()
+      require('internal.markdown_table_format').format_markdown_table_lines()
+    end, { buffer = ev.buf, silent = true, desc = 'Format markdown table pipe' })
   end,
 })
 

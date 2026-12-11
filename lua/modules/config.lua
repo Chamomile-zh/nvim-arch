@@ -45,6 +45,31 @@ config.lspsaga = function()
   })
 end
 
+config.render_markdown = function()
+  require('render-markdown').setup({
+    file_types = { 'markdown', 'mdx' },
+    render_modes = { 'n', 'c' },
+    anti_conceal = {
+      enabled = true,
+    },
+    heading = {
+      sign = false,
+      icons = { '󰲡 ', '󰲣 ', '󰲥 ', '󰲧 ', '󰲩 ', '󰲫 ' },
+    },
+    code = {
+      sign = false,
+      width = 'block',
+      right_pad = 1,
+    },
+    pipe_table = {
+      preset = 'round',
+    },
+    checkbox = {
+      enabled = true,
+    },
+  })
+end
+
 config.typst_preview = function()
   require('typst-preview').setup({
     dependencies_bin = {
