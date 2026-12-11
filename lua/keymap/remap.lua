@@ -7,9 +7,13 @@ map.i({
   ["jj"] = "<Esc>",
 })
 
+map.nx({
+  ['M'] = cmd('Q'),
+})
+
 map.n({
   ['W'] = cmd('w'),
-  ['<leader>q'] = cmd('q'),
+  ['Q'] = cmd('q'),
   ['B'] = cmd('bd'),
   ['ca'] = cmd('silent %y+'),
   ['<leader>sc'] = cmd('set spell!'),
