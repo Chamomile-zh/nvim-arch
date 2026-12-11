@@ -1,5 +1,27 @@
 local config = {}
 
+-- Parser names, shared with the FileType handler in internal/init.lua.
+config.treesitter_languages = {
+  'bash',
+  'c',
+  'cpp',
+  'go',
+  'html',
+  'javascript',
+  'lua',
+  'markdown',
+  'markdown_inline',
+  'python',
+  'typescript',
+  'rust',
+  'vim',
+  'json',
+  'vimdoc',
+  'typst',
+}
+local parser_install_task
+local parser_aliases = { sh = 'bash', zsh = 'bash', help = 'vimdoc' }
+
 config.lspsaga = function()
   require('lspsaga').setup({
     ui = {
@@ -21,10 +43,6 @@ config.lspsaga = function()
       },
     },
   })
-
-  -- Transparent breadcrumbs (symbol_in_winbar) background to match the code area
-  vim.api.nvim_set_hl(0, 'WinBar', { bg = 'NONE' })
-  vim.api.nvim_set_hl(0, 'WinBarNC', { bg = 'NONE' })
 end
 
 config.typst_preview = function()
@@ -65,7 +83,7 @@ config.blink = function()
       },
       documentation = {
         auto_show = true,
-        auto_show_delay_ms = 0,
+        auto_show_delay_ms = 100,
         treesitter_highlighting = true,
         window = {
           border = 'rounded',
@@ -92,14 +110,73 @@ config.blink = function()
         list = { selection = { preselect = false } },
       },
     },
-    signature = { window = { border = 'rounded' } },
+    signature = { enabled = false }, -- Signature help is owned by Noice.
   })
 end
 
+config.start_treesitter = function(buf)
+  if not vim.api.nvim_buf_is_loaded(buf) or vim.bo[buf].buftype ~= '' then
+    return
+  end
+  local ft = vim.bo[buf].filetype
+  local lang = parser_aliases[ft] or vim.treesitter.language.get_lang(ft)
+  if not lang or not vim.tbl_contains(config.treesitter_languages, lang) then
+    return
+  end
+  if vim.treesitter.highlighter.active[buf] then
+    return
+  end
+  local stats = vim.uv.fs_stat(vim.api.nvim_buf_get_name(buf))
+  if stats and stats.size > 300 * 1024 then
+    return
+  end
+  pcall(vim.treesitter.start, buf, lang)
+end
+
+local function refresh_treesitter()
+  for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+    config.start_treesitter(buf)
+  end
+end
+
 config.treesitter = function()
-  require('nvim-treesitter').setup({
-    install_dir = vim.fn.stdpath('data') .. '/site',
-  })
+  local ts = require('nvim-treesitter')
+  ts.setup({ install_dir = vim.fn.stdpath('data') .. '/site' })
+  -- install() is a no-op for existing parsers and otherwise stays asynchronous.
+  local task = ts.install(config.treesitter_languages, { summary = true })
+  parser_install_task = task
+  task:await(function(err, success)
+    if parser_install_task == task then
+      parser_install_task = nil
+    end
+    vim.schedule(function()
+      if err or success == false then
+        vim.notify(
+          'Treesitter parser installation failed: ' .. tostring(err or 'see :TSLog'),
+          vim.log.levels.ERROR
+        )
+      else
+        refresh_treesitter()
+      end
+    end)
+  end)
+end
+
+config.treesitter_update = function()
+  local ts = require('nvim-treesitter')
+  local async = require('nvim-treesitter.async')
+  return async.arun(function()
+    -- Do not race an install started by setup() on a fresh configuration.
+    local task = parser_install_task or ts.install(config.treesitter_languages, { summary = true })
+    if async.await(task) == false then
+      return false
+    end
+    local success = async.await(ts.update(nil, { summary = true }))
+    if success then
+      vim.schedule(refresh_treesitter)
+    end
+    return success
+  end)
 end
 
 config.guard = function()
@@ -197,7 +274,7 @@ config.fzflua = function()
   })
 end
 
-config.gitsigens = function()
+config.gitsigns = function()
   require('gitsigns').setup({
     signs = {
       add = { text = '┃' },
@@ -229,7 +306,7 @@ config.noice = function()
     background_colour = '#000000',
   })
   require('noice').setup({
-    popmenu = { enabled = true },
+    popupmenu = { enabled = true },
     presets = {
       bottom_search = false, -- use a classic bottom cmdline for search
       command_palette = true, -- position the cmdline and popupmenu together
@@ -238,6 +315,7 @@ config.noice = function()
       lsp_doc_border = true, -- add a border to hover docs and signature help
     },
     lsp = {
+      signature = { enabled = true },
       override = {
         ['vim.lsp.util.convert_input_to_markdown_lines'] = true,
         ['vim.lsp.util.stylize_markdown'] = true,

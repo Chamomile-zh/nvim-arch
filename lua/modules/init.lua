@@ -1,62 +1,47 @@
 local api = vim.api
 local conf = require('modules.config')
-local group = vim.api.nvim_create_augroup('Chamomile.plugin', {})
-local activated = {}
+local group = api.nvim_create_augroup('Chamomile.plugin', { clear = true })
+local activated, loading, building, build_pending = {}, {}, {}, {}
+local plugins, order = {}, {}
 
 local specs = {
-
   {
     'nvimdev/lspsaga.nvim',
     events = { 'BufReadPost', 'BufNewFile', 'User DashboardLoaded' },
     config = conf.lspsaga,
   },
-
   {
     'saghen/blink.cmp',
     version = vim.version.range('^1'),
-    -- version = "main", -- slove the :Man https://github.com/saghen/blink.cmp/issues/2546 Instead use FzfLua manpages
     events = { 'LspAttach', 'InsertEnter', 'CmdlineEnter' },
     config = conf.blink,
-    -- dep = {
-    --   {"saghen/blink.lib",events = {'LspAttach','BufModifiedSet'},}
-    -- }
   },
-
   {
     'nvim-treesitter/nvim-treesitter',
     version = 'main',
-    events = { 'BufReadPre', 'BufNewFile' },
-    build = ':TSUpdate',
+    -- The main branch does not support lazy loading.
     config = conf.treesitter,
+    build = conf.treesitter_update,
     dep = {
-
-      {
-        'nvim-treesitter/nvim-treesitter-textobjects',
-        version = 'main',
-        events = { 'BufReadPre' },
-      },
+      { 'nvim-treesitter/nvim-treesitter-textobjects', version = 'main' },
     },
   },
-
   {
     'ibhagwan/fzf-lua',
     events = { 'User DashboardLoaded' },
     cmd = 'FzfLua',
     config = conf.fzflua,
   },
-
   {
     'nvimdev/guard.nvim',
     cmd = 'Guard',
     config = conf.guard,
   },
-
   {
     'lewis6991/gitsigns.nvim',
     events = { 'LspAttach', 'BufReadPost', 'User DashboardLoaded' },
-    config = conf.gitsigens,
+    config = conf.gitsigns,
   },
-
   {
     'nvimdev/indentmini.nvim',
     events = { 'BufReadPre' },
@@ -64,7 +49,8 @@ local specs = {
   },
   {
     'folke/noice.nvim',
-    events = { 'LspAttach', 'User DashboardLoaded' },
+    events = { 'UIEnter' },
+    cmd = 'Noice',
     config = conf.noice,
     dep = {
       { 'MunifTanjim/nui.nvim' },
@@ -78,210 +64,271 @@ local specs = {
   },
   {
     'chomosuke/typst-preview.nvim',
-    ft='typst',
-    version = vim.version.range("^1"),
-    config=conf.typst_preview,
-  }
+    ft = 'typst',
+    version = vim.version.range('^1'),
+    config = conf.typst_preview,
+  },
 }
 
 local function to_url(s)
-  return s:match('^https?://') and s or 'https://github.com/' .. s
+  return (s:match('^%w+://') or s:match('^git@')) and s or 'https://github.com/' .. s
 end
 
 local function to_name(s)
-  return s:sub(s:find('/') + 1)
+  return s:gsub('/+$', ''):match('([^/]+)$'):gsub('%.git$', '')
 end
 
-local function get_pkg_path(pkg_name)
-  local paths = api.nvim_get_runtime_file('pack/*/*/' .. pkg_name, true)
-  if #paths > 0 then
-    return paths[1]
-  end
-  local glob = vim.fn.globpath(vim.o.packpath, 'pack/*/*/' .. pkg_name, 0, 1)
-  return glob[1] or nil
+local function list(value)
+  return type(value) == 'string' and { value } or value or {}
 end
 
-local function run_build(build, pkg_name)
-  if not build then
+local function register(info, dependency)
+  if info.enabled == false then
     return
   end
-
-  local pkg_path = get_pkg_path(pkg_name)
-  local function finish_build(success)
-    if success and pkg_path then
-      vim.fn.writefile({}, pkg_path .. '/.build_done')
+  local name = info.name or to_name(info[1])
+  if plugins[name] then
+    if not dependency then
+      plugins[name].dependency = false
+    end
+    return name
+  end
+  local plugin = { spec = info, dependency = dependency, deps = {}, triggers = {} }
+  plugins[name] = plugin
+  for _, dep in ipairs(info.dep or {}) do
+    local dep_name = register(dep, true)
+    if dep_name then
+      plugin.deps[#plugin.deps + 1] = dep_name
     end
   end
-
-  if type(build) == 'string' and build:sub(1, 1) == ':' then
-    vim.schedule(function()
-      vim.cmd.packadd(pkg_name)
-      local ok = pcall(vim.cmd, build:sub(2))
-      finish_build(ok)
-      if not ok then
-        vim.notify(('Build failed: %s'):format(pkg_name), vim.log.levels.ERROR)
-      end
-    end)
-  elseif type(build) == 'string' then
-    vim.system({ vim.o.shell, '-c', build }, {
-      cwd = pkg_path,
-    }, function(obj)
-      vim.schedule(function()
-        finish_build(obj.code == 0)
-        if obj.code ~= 0 then
-          vim.notify(
-            ('Build failed: %s (exit %d)'):format(pkg_name, obj.code),
-            vim.log.levels.ERROR
-          )
-        end
-      end)
-    end)
-  elseif type(build) == 'function' then
-    vim.schedule(function()
-      vim.cmd.packadd(pkg_name)
-      local ok, err = pcall(build)
-      finish_build(ok)
-      if not ok then
-        vim.notify(('Build failed: %s\n%s'):format(pkg_name, err), vim.log.levels.ERROR)
-      end
-    end)
-  end
+  order[#order + 1] = name
+  return name
 end
 
-local function activate(pkg_name, config)
-  if activated[pkg_name] then
-    return
-  end
-  activated[pkg_name] = true
-  vim.cmd.packadd(pkg_name)
-  if config then
-    config()
-  end
+for _, spec in ipairs(specs) do
+  register(spec, false)
 end
 
-local function load(pkg_name, events, cmd, ft, config)
-  if not events and not cmd and not ft then -- directly load without events and cmd and ft
-    return false
+local function report(name, action, err)
+  vim.schedule(function()
+    vim.notify(('[%s] %s failed:\n%s'):format(name, action, tostring(err)), vim.log.levels.ERROR)
+  end)
+end
+
+local function activate(name)
+  if activated[name] then
+    return true
   end
-  return function()
-    if events then
-      -- 1. Normalize to an array for unified iteration (handles string or array)
-      if type(events) == 'string' then
-        events = { events }
+  if loading[name] then
+    return false, 'Circular dependency while loading ' .. name
+  end
+  local plugin = plugins[name]
+  if not plugin then
+    return false, 'Unknown plugin: ' .. tostring(name)
+  end
+
+  loading[name] = true
+  local ok, err = xpcall(function()
+    for _, dep in ipairs(plugin.deps) do
+      local dep_ok, dep_err = activate(dep)
+      if not dep_ok then
+        error(dep_err)
       end
+    end
+    -- Do not delete command proxies first: failed packadd must remain retryable.
+    vim.cmd.packadd(name)
+    if plugin.spec.config then
+      plugin.spec.config()
+    end
+  end, debug.traceback)
+  loading[name] = nil
 
-      local standard_events = {}
+  if not ok then
+    report(name, 'Load', err)
+    return false, err
+  end
+  activated[name] = true
+  for _, id in ipairs(plugin.triggers) do
+    pcall(api.nvim_del_autocmd, id)
+  end
+  plugin.triggers = {}
+  return true
+end
 
-      -- 2. Iterate events and route each
-      for _, ev in ipairs(events) do
-        if type(ev) == 'string' and ev:match('^User%s') then
-          -- Handle User events (extract pattern)
-          local pattern_name = ev:sub(6)
-          api.nvim_create_autocmd('User', {
-            pattern = pattern_name,
-            group = group,
-            once = true,
-            callback = function()
-              activate(pkg_name, config)
-            end,
-          })
-        else
-          -- Collect native events
-          table.insert(standard_events, ev)
+local function setup_triggers(name)
+  local plugin = plugins[name]
+  local spec = plugin.spec
+  local function add_event(events, pattern)
+    local id = api.nvim_create_autocmd(events, {
+      group = group,
+      pattern = pattern,
+      -- Keep the trigger on failure; activation removes all triggers on success.
+      callback = function()
+        activate(name)
+      end,
+    })
+    plugin.triggers[#plugin.triggers + 1] = id
+  end
+
+  local events = {}
+  for _, event in ipairs(list(spec.events)) do
+    local pattern = event:match('^User%s+(.+)$')
+    if pattern then
+      add_event('User', pattern)
+    else
+      events[#events + 1] = event
+    end
+  end
+  if #events > 0 then
+    add_event(events)
+  end
+  if spec.ft then
+    add_event('FileType', list(spec.ft))
+  end
+
+  for _, command in ipairs(list(spec.cmd)) do
+    local description = 'Load plugin ' .. name
+    api.nvim_create_user_command(command, function(data)
+      if not activate(name) then
+        return
+      end
+      local args = {
+        cmd = command,
+        args = data.fargs,
+        bang = data.bang,
+        mods = data.smods,
+      }
+      if data.range > 0 then
+        args.range = data.range == 1 and { data.line2 } or { data.line1, data.line2 }
+      end
+      local function replay()
+        local real = api.nvim_get_commands({ builtin = false })[command]
+        if not real or real.desc == description then
+          report(name, 'Command', 'Plugin did not define :' .. command)
+          return
         end
+        api.nvim_cmd(args, {})
       end
-
-      -- 3. Register native events together
-      if #standard_events > 0 then
-        api.nvim_create_autocmd(standard_events, {
+      local real = api.nvim_get_commands({ builtin = false })[command]
+      if real and real.desc ~= description then
+        replay()
+      elseif vim.v.vim_did_enter == 0 then
+        -- Noice defers command creation until VimEnter during startup.
+        api.nvim_create_autocmd('VimEnter', {
           group = group,
           once = true,
           callback = function()
-            activate(pkg_name, config)
+            vim.schedule(replay)
           end,
         })
+      else
+        vim.schedule(replay)
       end
-    end
-    if cmd then
-      if type(cmd) == 'string' then
-        cmd = { cmd }
-      end
-      for _, c in ipairs(cmd) do
-        api.nvim_create_user_command(c, function(data)
-          api.nvim_del_user_command(c)
-          activate(pkg_name, config)
-          local bang = data.bang and '!' or ''
-          vim.cmd(('%s%s %s'):format(c, bang, data.args))
-        end, { nargs = '*', bang = true })
-      end
-    end
-
-    if ft then
-      if type(ft) == 'string' then
-        ft = { ft }
-      end
-      api.nvim_create_autocmd('FileType', {
-        pattern = ft,
-        group = group,
-        once = true,
-        callback = function()
-          activate(pkg_name, config)
-        end,
-      })
-    end
+    end, { nargs = '*', bang = true, range = true, bar = true, desc = description })
   end
 end
 
-local function get_pack_info(info, version)
-  local pkg_name = to_name(info)
-  local pkg_url
-  if version then
-    pkg_url = { {
-      src = to_url(info),
-      version = version,
-    } }
-  else
-    pkg_url = { to_url(info) }
+local function get_pkg_path(name)
+  if plugins[name].path then
+    return plugins[name].path
   end
-  return pkg_name, pkg_url
+  return vim.fn.globpath(vim.o.packpath, 'pack/*/*/' .. name, false, true)[1]
 end
 
-local function packadd(info)
-  local pkg_name, pkg_url = get_pack_info(info[1], info.version)
-
-  local pkg_path = get_pkg_path(pkg_name)
-  local already_built = pkg_path and vim.loop.fs_stat(pkg_path .. '/.build_done') ~= nil
-  vim.pack.add(
-    pkg_url,
-    vim.tbl_extend(
-      'keep',
-      { load = load(pkg_name, info.events, info.cmd, info.ft, info.config) },
-      { confirm = false }
-    )
-  )
-  if not info.events and not info.cmd and not info.ft then
-    local ok, _ = pcall(vim.cmd.packadd, pkg_name)
-    if ok and info.config then
-      info.config()
-    end
+local run_build
+run_build = function(name)
+  if building[name] then
+    build_pending[name] = true
+    return
   end
-
-  if not already_built and info.build then
-    -- print(('Building: %s'):format(pkg_name))
-    vim.schedule(function()
-      run_build(info.build, pkg_name)
-    end)
-  end
-end
-
-for _, plugin in ipairs(specs) do
-  if plugin.enabled ~= false then -- set the enabled to false to disable  the plugin
-    if plugin.dep then
-      -- vim.notify(string.format("dep:%s",#plugin.dep))
-      for i = 1, #plugin.dep do
-        packadd(plugin.dep[i])
+  building[name] = true
+  vim.schedule(function()
+    local function finish(err)
+      building[name] = nil
+      if err then
+        report(name, 'Build', err)
+      end
+      if build_pending[name] then
+        build_pending[name] = nil
+        run_build(name)
       end
     end
-    packadd(plugin)
-  end
+
+    local ok, result = xpcall(function()
+      local loaded, load_err = activate(name)
+      if not loaded then
+        error(load_err)
+      end
+      local build = plugins[name].spec.build
+      if type(build) == 'function' then
+        return build()
+      elseif type(build) == 'string' and build:sub(1, 1) == ':' then
+        vim.cmd(build:sub(2))
+      elseif type(build) == 'string' then
+        vim.system({ vim.o.shell, '-c', build }, { cwd = get_pkg_path(name) }, function(obj)
+          vim.schedule(function()
+            finish(obj.code ~= 0 and ('exit %d: %s'):format(obj.code, obj.stderr or '') or nil)
+          end)
+        end)
+        return 'process'
+      end
+    end, debug.traceback)
+
+    if not ok then
+      finish(result)
+    elseif type(result) == 'table' and type(result.await) == 'function' then
+      -- Treesitter returns a Task; observe completion instead of just launching it.
+      result:await(function(err, success)
+        vim.schedule(function()
+          finish(err or (success == false and 'Asynchronous build returned false' or nil))
+        end)
+      end)
+    elseif result ~= 'process' then
+      finish(result == false and 'Build returned false' or nil)
+    end
+  end)
 end
+
+-- Register before the first add, including installation from a lockfile.
+api.nvim_create_autocmd('PackChanged', {
+  group = group,
+  callback = function(ev)
+    local data = ev.data
+    if data.kind ~= 'install' and data.kind ~= 'update' then
+      return
+    end
+    local name = data.spec.name
+    local plugin = plugins[name]
+    if plugin and plugin.spec.build then
+      plugin.path = data.path
+      run_build(name)
+    end
+  end,
+})
+
+-- One batch installs missing plugins in parallel. Dependencies are registered
+-- before parents, but dependency-only plugins are loaded with their parent.
+local packages = {}
+for _, name in ipairs(order) do
+  local spec = plugins[name].spec
+  packages[#packages + 1] = { src = to_url(spec[1]), name = name, version = spec.version }
+end
+vim.pack.add(packages, {
+  confirm = false,
+  load = function(data)
+    local name = data.spec.name
+    local plugin = plugins[name]
+    plugin.path = data.path
+    if activated[name] then
+      return
+    end
+    if plugin.spec.events or plugin.spec.cmd or plugin.spec.ft then
+      setup_triggers(name)
+    elseif not plugin.dependency then
+      activate(name)
+    end
+  end,
+})
+
+-- Also provides an explicit retry path after a configuration error.
+return { load = activate }

@@ -53,11 +53,11 @@ map.n({
   end,
   -- noice
   ['<leader>n'] = function()
-    if not package.loaded['fzf-lua'] then
-      vim.cmd.packadd('fzf-lua')
+    local plugins = require('modules')
+    if plugins.load('fzf-lua') and plugins.load('noice.nvim') then
+      vim.cmd('Noice fzf')
     end
-    vim.cmd('Noice fzf')
-  end, -- need to load the Fzflua
+  end,
 
   -- Shell
   ['<A-x>'] = cmd('Shell'),

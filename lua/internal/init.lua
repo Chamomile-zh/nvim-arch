@@ -367,63 +367,11 @@ au('BufLeave', {
 -- })
 --
 -- treesitter
-local ensure_installed = {
-  'bash',
-  'c',
-  'cpp',
-  'go',
-  'html',
-  'javascript',
-  'lua',
-  'markdown',
-  'markdown_inline',
-  'python',
-  'typescript',
-  'rust',
-  'vim',
-  'json',
-  'vimdoc',
-  'typst',
-}
-
-au('PackChanged', {
-  group = lsp_group,
-  once = true,
-  pattern = ensure_installed,
-  callback = function(ev)
-    local name, active, kind = ev.data.spec.name, ev.data.spec.active, ev.data.spec.kind
-    if name == 'nvim-treesitter' then
-      if not active then
-        vim.cmd.packadd(name)
-      end
-      if kind == 'install' or kind == 'update' then
-        require(name).install(ensure_installed, { summary = true })
-      end
-    end
-  end,
-})
-
 au('FileType', {
   group = lsp_group,
-  pattern = ensure_installed,
   callback = function(args)
-    local buf = args.buf
-    if not vim.api.nvim_buf_is_loaded(buf) then
-      return
-    end
-
-    if vim.treesitter.highlighter.active[buf] then
-      return
-    end
-
-    local bufname = vim.api.nvim_buf_get_name(buf)
-    local max_filesize = 300 * 1024
-    local ok, stats = pcall(vim.uv.fs_stat, bufname)
-    if ok and stats and stats.size > max_filesize then
-      return
-    end
-
-    pcall(vim.treesitter.start, buf)
+    -- Map filetypes to parser names (e.g. sh -> bash) in one shared handler.
+    require('modules.config').start_treesitter(args.buf)
   end,
   desc = 'Auto start treesitter highlight when filetype is set',
 })
