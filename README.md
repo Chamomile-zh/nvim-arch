@@ -4,6 +4,7 @@
 
 基于 **Neovim 0.12** 的原生能力构建：用 `vim.pack` 管理插件、`vim.lsp.enable` 启动语言服务器、`vim.loader` 加速启动 —— **没有** lazy.nvim、**没有** mason、**没有** lspconfig。Dashboard、状态栏、代码运行器、命令编辑器等大量 UI 均为手写实现，插件只保留少数必要件。
 
+![preview](./assets/preview.png)
 ---
 
 ## ✨ 特性
@@ -262,5 +263,4 @@ nvim
 
 ## 🙏 致谢
 
-- [blink.cmp](https://github.com/Saghen/blink.cmp) · [fzf-lua](https://github.com/ibhagwan/fzf-lua) · [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) · [lspsaga.nvim](https://github.com/nvimdev/lspsaga.nvim) · [noice.nvim](https://github.com/folke/noice.nvim) · [guard.nvim](https://github.com/nvimdev/guard.nvim) · [indentmini.nvim](https://github.com/nvimdev/indentmini.nvim) · [image.nvim](https://github.com/3rd/image.nvim) · [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)
 - [cap153](https://github.com/cap153)  [Kicamon](https://github.com/Kicamon/nvim)

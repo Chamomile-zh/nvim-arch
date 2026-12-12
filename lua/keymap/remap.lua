@@ -8,7 +8,7 @@ map.i({
 })
 
 map.nx({
-  ['M'] = cmd('Q'),
+  ['m'] = 'Q',
 })
 
 map.n({
