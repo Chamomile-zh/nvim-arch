@@ -125,7 +125,10 @@ local function setcolor()
     -- Visual & Search
     Visual = { reverse = true },
     Search = { fg = c.bg, bg = c.yellow },
+    CurSearch = { link = 'IncSearch' },
     IncSearch = { fg = c.bg, bg = c.orange },
+    MCursor = { fg = c.bg, bg = c.magenta, bold = true },
+    MCursorVisual = { fg = c.fg_emphasis, bg = blend(c.magenta, 0.65) },
 
     -- Syntax
     Keyword = { fg = c.green },

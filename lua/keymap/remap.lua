@@ -1,10 +1,8 @@
 local map = require('core.keymap')
 local cmd = map.cmd
 
-
-
 map.i({
-  ["jj"] = "<Esc>",
+  ['jj'] = '<Esc>',
 })
 
 map.nx({
@@ -23,6 +21,8 @@ map.n({
   ['k'] = 'gk',
   ['J'] = '<c-d>',
   ['K'] = '<c-u>',
+  -- multicursor
+  ['gm'] = 'gQ',
   -- window
   ['<c-h>'] = '<c-w>h',
   ['<c-j>'] = '<c-w>j',
@@ -47,7 +47,7 @@ map.nox({
   ['L'] = '$',
   ['H'] = '^',
   ['Y'] = '"+y',
-  ['P'] = '"+p'
+  ['P'] = '"+p',
 })
 
 -- map.v({

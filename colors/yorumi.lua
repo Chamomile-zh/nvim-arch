@@ -85,6 +85,8 @@ local function setcolor()
     IncSearch = { fg = c.kairoYellow, bg = c.kuroiYellow },
     CurSearch = { fg = c.yoru0, bg = c.sangoYellow },
     Substitute = { fg = c.kairoGreen, bg = c.kuroiGreen },
+    MCursor = { fg = c.yoru0, bg = c.kairoMagenta, bold = true },
+    MCursorVisual = { fg = c.tsuki4, bg = c.kuroiRed },
     MatchParen = { fg = c.tsuki4, bg = c.kuroiGray, bold = true },
     YankHighlight = { link = 'Visual' },
 

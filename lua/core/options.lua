@@ -1,3 +1,4 @@
+---@diagnostic disable: assign-type-mismatch
 local opt = vim.opt
 opt.shortmess:append('I')
 opt.termguicolors = true

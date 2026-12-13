@@ -49,6 +49,8 @@ local function setcolor()
     Search = { fg = colors.nord0, bg = colors.nord8 },
     IncSearch = { fg = colors.nord0, bg = colors.nord13, bold = true },
     CurSearch = { link = 'IncSearch' },
+    MCursor = { fg = colors.nord0, bg = colors.nord12, bold = true },
+    MCursorVisual = { fg = colors.nord6, bg = colors.nord10 },
     QuickFixLine = { fg = colors.nord8, bold = true },
     Underlined = { underline = true },
     StatusLine = { fg = colors.nord4, bg = 'NONE' },

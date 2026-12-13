@@ -1,22 +1,22 @@
 # nvim-arch
 
-> 一套重度定制、几乎不依赖插件管理器的 Neovim 配置。
+> 一套个人自用、几乎不依赖插件管理器的 Neovim 配置。
+注意！不一定可以在你的机器上正常使用！
 
-基于 **Neovim 0.12** 的原生能力构建：用 `vim.pack` 管理插件、`vim.lsp.enable` 启动语言服务器、`vim.loader` 加速启动 —— **没有** lazy.nvim、**没有** mason、**没有** lspconfig。Dashboard、状态栏、代码运行器、命令编辑器等大量 UI 均为手写实现，插件只保留少数必要件。
+基于 **Neovim 0.12** 的原生能力构建：用 `vim.pack` 管理插件、`vim.lsp.enable` 启动语言服务器、`vim.loader` 加速启动,插件只保留少数必要件。
 
 ![preview](./assets/preview.png)
 ---
 
 ## ✨ 特性
 
-- **原生插件管理**：`vim.pack` + 手写迷你懒加载器，插件清单与配置分离，`nvim-pack-lock.json` 锁定版本
+- **原生插件管理**：`vim.pack` + 迷你懒加载器，插件清单与配置分离，`nvim-pack-lock.json` 锁定版本
 - **原生 LSP**：`lsp/<server>.lua` 直接定义服务器，`vim.lsp.enable()` 一键启用
 - **blink.cmp** 补全（LSP / 路径 / buffer / snippet）
-- **自绘 UI**：Dashboard 启动页、状态栏（分段 + 事件驱动）、浮动终端代码运行器
+- ** UI**：Dashboard 启动页、状态栏（分段 + 事件驱动）、浮动终端代码运行器
 - **可编辑的命令确认**：按 `<F5>` 弹出预填好的完整命令，改完再执行
-- **自写增强**：彩虹括号、surround、快速替换、wildfire、todo、wiki、agenda、markdown 表格格式化等
-- **5 套手写配色**：gruvbox / tokyonight / nord / solarized / mariana
-- 极快的启动速度（重活全部推迟到 `UIEnter` 之后）
+- **5 套配色**：gruvbox / tokyonight / nord / solarized / mariana
+- 极快的启动速度
 
 ---
 

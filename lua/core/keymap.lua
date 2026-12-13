@@ -169,12 +169,12 @@ local function index(self, key)
         if type(rhs) == 'function' then
           loop_opts.callback = rhs
           rhs = ''
-          if loop_opts.expr and replace_keycodes == nil then
+          if loop_opts.expr and loop_opts.replace_keycodes == nil then
             loop_opts.replace_keycodes = true
           end
         elseif type(rhs) == 'string' then
           loop_opts.callback = nil
-          if loop_opts.expr and replace_keycodes == nil then
+          if loop_opts.expr and loop_opts.replace_keycodes == nil then
             loop_opts.replace_keycodes = false
           end
         else

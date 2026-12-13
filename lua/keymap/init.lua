@@ -1,23 +1,26 @@
 require('keymap.remap')
-local mc_ns = vim.api.nvim_create_namespace('nvim.multicursor')
 local map = require('core.keymap')
 local cmd = map.cmd
 local api = vim.api
 
 map.n({
-  -- multicurosr
-['<Esc>'] = function()
-    if #vim.api.nvim_buf_get_extmarks(0, mc_ns, 0, -1, { limit = 1 }) > 0 then
-      vim.api.nvim_buf_clear_namespace(0, mc_ns, 0, -1)
-      vim.cmd('nohlsearch')
-    else
-      vim.cmd('nohlsearch')
-    end
+  -- multicursor
+  ['<Esc>'] = function()
+    require('internal.multicursor').clear_or_nohl()
+  end,
+  ['s'] = function()
+    require('internal.multicursor').next_word()
+  end,
+  ['<A-s>'] = function()
+    require('internal.multicursor').skip_word()
+  end,
+  ['M'] = function()
+    require('internal.multicursor').all_word()
   end,
   -- dir
-['-'] = { rhs = '<Plug>(nvim-dir-up)', remap = true, desc = 'Open parent directory'},
+  ['-'] = { rhs = '<Plug>(nvim-dir-up)', remap = true, desc = 'Open parent directory' },
   -- typst
-  ["<leader>tp"] = cmd('TypstPreviewToggle'),
+  ['<leader>tp'] = cmd('TypstPreviewToggle'),
   -- fzflua
   ['<Leader>d'] = cmd('FzfLua diagnostics_document'),
   ['<Leader>D'] = cmd('FzfLua diagnostics_workspace'),
@@ -197,6 +200,19 @@ map.v({
   -- surround
   ['S'] = function()
     require('internal.surround').surround('add')
+  end,
+})
+
+map.x({
+  -- multicursor
+  ['s'] = function()
+    require('internal.multicursor').next_selection()
+  end,
+  ['<A-s>'] = function()
+    require('internal.multicursor').skip_selection()
+  end,
+  ['M'] = function()
+    require('internal.multicursor').all_selection()
   end,
 })
 

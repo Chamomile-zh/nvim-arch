@@ -89,6 +89,8 @@ local function setcolor()
     Visual = { reverse = true },
     Search = { fg = c.bg, bg = c.cyan },
     IncSearch = { fg = c.bg, bg = c.orange },
+    MCursor = { fg = c.bg, bg = c.magenta, bold = true },
+    MCursorVisual = { fg = c.fg_bright, bg = blend(c.magenta, 0.65) },
 
     -- Syntax (Tokyo Night Mapping)
     Keyword = { fg = c.magenta, italic = true },

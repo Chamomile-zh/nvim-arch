@@ -111,6 +111,8 @@ local function setcolor()
     IncSearch = { fg = c.grey, bg = c.orange3, bold = true },
     CurSearch = { link = 'IncSearch' },
     Substitute = { fg = c.grey, bg = c.red2 },
+    MCursor = { fg = c.ui_deep, bg = c.pink, bold = true },
+    MCursorVisual = { fg = c.white2, bg = c.diff_del_char },
 
     Directory = { fg = c.blue },
     Title = { fg = c.blue_vib, bold = true },

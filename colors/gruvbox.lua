@@ -60,6 +60,8 @@ local function setcolor()
     Search = { fg = colors.yellow, bg = colors.bg0, reverse = true },
     IncSearch = { fg = colors.red, bg = colors.bg0, reverse = true },
     CurSearch = { link = 'IncSearch' },
+    MCursor = { fg = colors.bg0, bg = colors.cyan, bold = true },
+    MCursorVisual = { fg = colors.fg0, bg = colors.blue },
     QuickFixLine = { fg = colors.bg0, bg = colors.yellow, bold = true },
     Underlined = { fg = colors.dblue, underline = true },
     StatusLine = { fg = colors.bg0 },
