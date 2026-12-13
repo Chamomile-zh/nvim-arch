@@ -147,45 +147,25 @@ function M.clear_or_nohl()
   end
 end
 
----Normal: add cursor at current word start and jump to next whole-word match.
-function M.next_word()
+---Normal: move to next/previous whole-word match, optionally placing a cursor at the current match.
+---@param backward boolean
+---@param add boolean
+local function step_word(backward, add)
   if not supported or vim.v.cascading then
     return
   end
 
-  local _, pat, pos = current_word()
-  if not pos then
-    return
-  end
-
-  vim.bo.follow = false
-  api.nvim_buf_set_extmark(0, mc_ns, pos[1] - 1, pos[2] - 1, {})
-  api.nvim_win_set_cursor(0, { pos[1], pos[2] - 1 })
-  fn.setreg('/', pat)
-  vim.cmd('nohlsearch')
-
-  local m = fn.searchpos(pat, 'w')
-  if m[1] ~= 0 then
-    take_primary(m[1], m[2] - 1)
-  else
-    take_primary(pos[1], pos[2] - 1)
-  end
-  vim.bo.follow = M.has_cursors()
-end
-
----Normal: skip current match and move only the primary cursor to the next match.
-function M.skip_word()
-  if not supported or vim.v.cascading then
-    return
-  end
-
-  local pat
-  if not M.has_cursors() then
-    local _, p, pos = current_word()
-    if not pos then
+  local pat, pos
+  if add or not M.has_cursors() then
+    local _, p, word_pos = current_word()
+    if not word_pos then
       return
     end
-    pat = p
+    pat, pos = p, word_pos
+    vim.bo.follow = false
+    if add then
+      api.nvim_buf_set_extmark(0, mc_ns, pos[1] - 1, pos[2] - 1, {})
+    end
     api.nvim_win_set_cursor(0, { pos[1], pos[2] - 1 })
     fn.setreg('/', pat)
   else
@@ -193,16 +173,72 @@ function M.skip_word()
     if pat == '' then
       return
     end
+    vim.bo.follow = false
   end
 
-  vim.bo.follow = false
   vim.cmd('nohlsearch')
-  local m = fn.searchpos(pat, 'w')
+  local m = fn.searchpos(pat, backward and 'bw' or 'w')
   if m[1] ~= 0 then
     take_primary(m[1], m[2] - 1)
+  elseif pos then
+    take_primary(pos[1], pos[2] - 1)
   end
 
   vim.bo.follow = M.has_cursors()
+end
+
+---Visual: move primary selection to next/previous exact match, optionally adding a cursor on the current selection.
+---@param backward boolean
+---@param add boolean
+local function step_selection(backward, add)
+  if not supported or vim.v.cascading then
+    return
+  end
+
+  local s, e, pat = select_pattern()
+  local anchor = backward and s or e
+  api.nvim_win_set_cursor(0, { anchor[2], anchor[3] - 1 })
+
+  local m = fn.searchpos(pat, backward and 'bw' or 'w')
+  if add then
+    if m[1] == 0 or (m[1] == s[2] and m[2] == s[3]) then
+      leave_visual()
+      focus_match_selection(s[2], s[3] - 1)
+      reenter_visual()
+      return
+    end
+    add_cursor_selection(s[2], s[3] - 1, e[2], e[3] - 1)
+    focus_match_selection(m[1], m[2] - 1)
+  else
+    leave_visual()
+    if m[1] ~= 0 then
+      focus_match_selection(m[1], m[2] - 1)
+    else
+      focus_match_selection(s[2], s[3] - 1)
+    end
+  end
+
+  reenter_visual()
+end
+
+---Normal: add cursor at current word start and jump to next whole-word match.
+function M.next_word()
+  step_word(false, true)
+end
+
+---Normal: add cursor at current word start and jump to previous whole-word match.
+function M.prev_word()
+  step_word(true, true)
+end
+
+---Normal: skip current match and move only the primary cursor to the next match.
+function M.skip_word()
+  step_word(false, false)
+end
+
+---Normal: skip current match and move only the primary cursor to the previous match.
+function M.skip_prev_word()
+  step_word(true, false)
 end
 
 ---Normal: add cursors on every whole-word match of the word under cursor (stays in Normal mode).
@@ -230,43 +266,22 @@ end
 
 ---Visual: add a cursor for current selection and select the next exact match (wrapping around).
 function M.next_selection()
-  if not supported or vim.v.cascading then
-    return
-  end
+  step_selection(false, true)
+end
 
-  local s, e, pat = select_pattern()
-  api.nvim_win_set_cursor(0, { e[2], e[3] - 1 })
-
-  local m = fn.searchpos(pat, 'w')
-  if m[1] == 0 or (m[1] == s[2] and m[2] == s[3]) then
-    leave_visual()
-    focus_match_selection(s[2], s[3] - 1)
-    reenter_visual()
-    return
-  end
-
-  add_cursor_selection(s[2], s[3] - 1, e[2], e[3] - 1)
-  focus_match_selection(m[1], m[2] - 1)
-  reenter_visual()
+---Visual: add a cursor for current selection and select the previous exact match (wrapping around).
+function M.prev_selection()
+  step_selection(true, true)
 end
 
 ---Visual: skip current match and move primary selection to the next exact match (wrapping around).
 function M.skip_selection()
-  if not supported or vim.v.cascading then
-    return
-  end
+  step_selection(false, false)
+end
 
-  local s, e, pat = select_pattern()
-  api.nvim_win_set_cursor(0, { e[2], e[3] - 1 })
-
-  local m = fn.searchpos(pat, 'w')
-  leave_visual()
-  if m[1] ~= 0 then
-    focus_match_selection(m[1], m[2] - 1)
-  else
-    focus_match_selection(s[2], s[3] - 1)
-  end
-  reenter_visual()
+---Visual: skip current match and move primary selection to the previous exact match (wrapping around).
+function M.skip_prev_selection()
+  step_selection(true, false)
 end
 
 ---Visual: add a cursor on every exact match of the current selection.

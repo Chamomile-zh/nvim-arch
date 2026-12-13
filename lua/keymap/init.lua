@@ -11,8 +11,14 @@ map.n({
   ['s'] = function()
     require('internal.multicursor').next_word()
   end,
+  ['S'] = function()
+    require('internal.multicursor').prev_word()
+  end,
   ['<A-s>'] = function()
     require('internal.multicursor').skip_word()
+  end,
+  ['<A-S>'] = function()
+    require('internal.multicursor').skip_prev_word()
   end,
   ['M'] = function()
     require('internal.multicursor').all_word()
@@ -198,7 +204,7 @@ map.t({
 
 map.v({
   -- surround
-  ['S'] = function()
+  ['<leader>S'] = function()
     require('internal.surround').surround('add')
   end,
 })
@@ -208,8 +214,14 @@ map.x({
   ['s'] = function()
     require('internal.multicursor').next_selection()
   end,
+  ['S'] = function()
+    require('internal.multicursor').prev_selection()
+  end,
   ['<A-s>'] = function()
     require('internal.multicursor').skip_selection()
+  end,
+  ['<A-S>'] = function()
+    require('internal.multicursor').skip_prev_selection()
   end,
   ['M'] = function()
     require('internal.multicursor').all_selection()
