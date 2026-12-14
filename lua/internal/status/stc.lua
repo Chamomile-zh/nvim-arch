@@ -71,60 +71,51 @@ local function show_lnum(winid, bufnr, lnum, virtnum)
   return string.format('%' .. num_width .. 's', num_text)
 end
 
-local git_ns_ids = nil
-
----@return integer[]
-local function get_git_ns_ids()
-  if git_ns_ids and #git_ns_ids > 0 then
-    return git_ns_ids
-  end
-  local found = {}
-  for name, id in pairs(api.nvim_get_namespaces()) do
-    if name:find('gitsigns', 1, true) and name:find('sign', 1, true) then
-      found[#found + 1] = id
-    end
-  end
-  if #found > 0 then
-    git_ns_ids = found
-  end
-  return found
-end
-
 ---@param bufnr integer
 ---@param lnum integer 0-based line number
 ---@return string
 local function get_git_signs(bufnr, lnum)
-  if not vim.b[bufnr].gitsigns_status_dict then
-    return '  '
-  end
+  local marks = api.nvim_buf_get_extmarks(
+    bufnr,
+    -1,
+    { lnum, 0 },
+    { lnum, -1 },
+    { details = true, type = 'sign' }
+  )
 
-  local ns_ids = get_git_ns_ids()
-  for _, ns_id in ipairs(ns_ids) do
-    local marks = api.nvim_buf_get_extmarks(
-      bufnr,
-      ns_id,
-      { lnum, 0 },
-      { lnum, -1 },
-      { details = true, type = 'sign', limit = 1 }
-    )
-    local mark = marks[1]
-    if mark and mark[4] and mark[4].sign_hl_group and mark[4].sign_text then
-      return ('%%#%s#%s%%*'):format(mark[4].sign_hl_group, mark[4].sign_text)
+  local best_hl, best_text
+  local best_prio = -1
+  for _, mark in ipairs(marks) do
+    local details = mark[4]
+    if
+      mark[2] == lnum
+      and details
+      and details.sign_hl_group
+      and details.sign_text
+      and details.sign_hl_group:find('GitSign', 1, true)
+    then
+      local prio = details.priority or 0
+      if prio >= best_prio then
+        best_prio = prio
+        best_hl = details.sign_hl_group
+        best_text = details.sign_text
+      end
     end
   end
 
-  return '  '
+  if not best_hl then
+    return '  '
+  end
+  return ('%%#%s#%s%%*'):format(best_hl, best_text)
 end
 
 local function stc()
   local winid = vim.g.statusline_winid
   local bufnr = api.nvim_win_get_buf(winid)
   local lnum, virtnum = vim.v.lnum, vim.v.virtnum
-  return ('%s%%=%s %s'):format(
-    get_diagnostic_signs(bufnr, lnum - 1),
-    show_lnum(winid, bufnr, lnum, virtnum),
-    get_git_signs(bufnr, lnum - 1)
-  )
+  local diag = virtnum == 0 and get_diagnostic_signs(bufnr, lnum - 1) or '  '
+  local git = virtnum >= 0 and get_git_signs(bufnr, lnum - 1) or '  '
+  return ('%s%%=%s %s'):format(diag, show_lnum(winid, bufnr, lnum, virtnum), git)
 end
 
 return { stc = stc }
