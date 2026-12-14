@@ -248,16 +248,17 @@ nvim
 
 ## 📝 常用命令
 
-| 命令                          | 说明                  |
-|-------------------------------|-----------------------|
-| `:Run [ft]` / `:Build`        | 运行 / 编译           |
-| `:PackUpdate` / `:PackStatus` | 更新 / 查看插件       |
-| `:PackLoaded` / `:PackDelete` | 查看已加载 / 删除插件 |
-| `:Dashboard` / `:Agenda`      | 启动页 / 任务清单     |
-| `:Template`                   | 插入代码模板          |
-| `:Compile`                    | 编译并解析 quickfix   |
-| `:Chdir`                      | 切换到当前文件目录    |
-| `:LspLog` / `:LspDebug`       | LSP 日志              |
+| 命令                          | 说明                |
+|-------------------------------|---------------------|
+| `:Run [ft]` / `:Build`        | 运行 / 编译         |
+| `:PackUpdate` / `:PackStatus` | 更新 / 查看插件     |
+| `:PackLoaded`                 | 查看已加载插件      |
+| `:PackDelte`                  | 删除插件            |
+| `:Dashboard` / `:Agenda`      | 启动页 / 任务清单   |
+| `:Template`                   | 插入代码模板        |
+| `:Compile`                    | 编译并解析 quickfix |
+| `:Chdir`                      | 切换到当前文件目录  |
+| `:LspLog` / `:LspDebug`       | LSP 日志            |
 
 ---
 

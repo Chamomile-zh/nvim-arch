@@ -1,124 +1,127 @@
-local co, api, iter = coroutine, vim.api, vim.iter
+local api = vim.api
+local augroup = api.nvim_create_augroup('Chamomile.statusline', { clear = true })
 
-local function stl_format(name, val)
-  return '%#Status' .. name .. '#' .. val .. '%*'
-end
-
-local function default()
+local function build_components()
   local p = require('internal.status.stl')
+  p.refresh_highlights()
+
   local comps = {
-    --left
-    p.sep(),
+    -- left
+    p.space(),
     p.mode(),
-    p.sepl(),
     p.fileinfo(),
-    p.modified(),
-    p.readonly(),
-    p.sepl(),
-    p.gitinfo('head'),
-    p.gitinfo('added'),
-    p.gitinfo('changed'),
-    p.gitinfo('removed'),
-    --center
+    p.git(),
+    -- center
     p.pad(),
-    p.progress(),
     p.lsp(),
     p.pad(),
-    --right
-    -- p.search(),
-    p.diagnostic(vim.diagnostic.severity.E),
-    p.diagnostic(vim.diagnostic.severity.W),
-    p.diagnostic(vim.diagnostic.severity.I),
-    p.diagnostic(vim.diagnostic.severity.N),
+    -- right
+    p.diagnostics(),
+    p.multicursor(),
     p.recording(),
     p.vnumber(),
-    p.sepr(),
     p.filetype(),
-    p.sepr(),
     p.filesize(),
-    p.sepr(),
     p.encoding(),
-    p.sepr(),
     p.lnumcol(),
-    p.sep(),
+    p.space(),
   }
 
-  local e, pieces = {}, {}
-  iter(ipairs(comps))
-    :map(function(key, item)
-      if type(item) == 'string' then
-        pieces[#pieces + 1] = stl_format('Padding', item)
-      elseif type(item.stl) == 'string' then
-        pieces[#pieces + 1] = stl_format(item.name, item.stl)
-      else
-        pieces[#pieces + 1] = item.default and stl_format(item.name, item.default) or ''
-        for _, event in ipairs({ unpack(item.event or {}) }) do
-          if not e[event] then
-            e[event] = {}
-          end
-          e[event][#e[event] + 1] = key
-        end
-      end
-      if item.attr and item.name then
-        api.nvim_set_hl(0, ('Status%s'):format(item.name), item.attr)
-      end
-    end)
-    :totable()
+  local events = {}
+  local pieces = {}
 
-  return comps, e, pieces
-end
-
-local function render(comps, events, pieces)
-  return co.create(function(args)
-    while true do
-      local event = args.event == 'User' and args.event .. ' ' .. args.match or args.event
-      -- Only update components for the triggered event, not a full redraw
-      for _, idx in ipairs(events[event] or {}) do
-        local comp = comps[idx]
-        if type(comp.stl) == 'function' then
-          pieces[idx] = stl_format(comp.name, comp.stl(args))
+  for idx, item in ipairs(comps) do
+    if type(item.stl) == 'string' then
+      pieces[idx] = item.stl
+    else
+      pieces[idx] = item.default or ''
+      for _, ev in ipairs(item.event or {}) do
+        if not events[ev] then
+          events[ev] = {}
         end
+        events[ev][#events[ev] + 1] = idx
       end
-      vim.opt.stl = table.concat(pieces)
-      args = coroutine.yield()
     end
-  end)
+  end
+
+  return p, comps, events, pieces
 end
 
 vim.defer_fn(function()
   -- Status column
   vim.opt.stc = '%!v:lua.require("internal.status.stc").stc()'
 
-  -- Statusline init
-  local comps, events, pieces = default()
-  local stl_render = render(comps, events, pieces)
+  local p, comps, events, pieces = build_components()
+  local last_stl = ''
 
-  -- Window switch events: full redraw to update active/inactive styles
-  local win_events = { 'WinEnter', 'WinLeave', 'BufWinEnter' }
-  for _, ev in ipairs(win_events) do
-    if not events[ev] then
-      events[ev] = {}
-    end
-    -- Redraw all components on window switch
-    for i = 1, #comps do
-      table.insert(events[ev], i)
+  local function commit()
+    local next_stl = table.concat(pieces)
+    if next_stl ~= last_stl then
+      last_stl = next_stl
+      vim.opt.stl = next_stl
     end
   end
 
-  -- Register all event listeners
-  for event, _ in pairs(events) do
-local event_name, pattern = event:match('^(%S+)%s+(.+)$')
-    if not event_name then
-      event_name = event
+  local function update_indices(indices, args)
+    for _, idx in ipairs(indices) do
+      local comp = comps[idx]
+      if type(comp.stl) == 'function' then
+        local ok, val = pcall(comp.stl, args)
+        if ok and type(val) == 'string' then
+          pieces[idx] = val
+        end
+      end
     end
+    commit()
+  end
+
+  local all_dynamic = {}
+  for idx, comp in ipairs(comps) do
+    if type(comp.stl) == 'function' then
+      all_dynamic[#all_dynamic + 1] = idx
+    end
+  end
+
+  local function refresh_all(args)
+    update_indices(all_dynamic, args or { buf = api.nvim_get_current_buf(), event = 'BufEnter' })
+  end
+
+  -- Initial render
+  refresh_all()
+
+  -- Window switch: refresh all dynamic components for the newly active window
+  api.nvim_create_autocmd({ 'WinEnter', 'BufWinEnter' }, {
+    group = augroup,
+    callback = function(args)
+      vim.schedule(function()
+        refresh_all(args)
+      end)
+    end,
+  })
+
+  -- ColorScheme change: recompute all Status* highlights from the new theme
+  api.nvim_create_autocmd('ColorScheme', {
+    group = augroup,
+    callback = function()
+      p.refresh_highlights()
+      last_stl = ''
+      refresh_all()
+    end,
+  })
+
+  -- Register per-component event listeners (preserving exact event+pattern keys for User/OptionSet)
+  for event_key, indices in pairs(events) do
+    local event_name, pattern = event_key:match('^(%S+)%s+(.+)$')
+    if not event_name then
+      event_name = event_key
+    end
+
     api.nvim_create_autocmd(event_name, {
+      group = augroup,
       pattern = pattern,
       callback = function(args)
         vim.schedule(function()
-          local ok, err = coroutine.resume(stl_render, args)
-          if not ok then
-            vim.notify('[StatusLine] render failed: ' .. err, vim.log.levels.ERROR)
-          end
+          update_indices(indices, args)
         end)
       end,
     })
