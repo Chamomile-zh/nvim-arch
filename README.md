@@ -13,7 +13,7 @@
 - **原生插件管理**：`vim.pack` + 迷你懒加载器，插件清单与配置分离，`nvim-pack-lock.json` 锁定版本
 - **原生 LSP**：`lsp/<server>.lua` 直接定义服务器，`vim.lsp.enable()` 一键启用
 - **blink.cmp** 补全（LSP / 路径 / buffer / snippet）
-- ** UI**：Dashboard 启动页、状态栏（分段 + 事件驱动）、浮动终端代码运行器
+- **UI**：Dashboard 启动页、状态栏（分段 + 事件驱动）、浮动终端代码运行器
 - **可编辑的命令确认**：按 `<F5>` 弹出预填好的完整命令，改完再执行
 - **5 套配色**：gruvbox / tokyonight / nord / solarized / mariana
 - 极快的启动速度
@@ -253,7 +253,7 @@ nvim
 | `:Run [ft]` / `:Build`        | 运行 / 编译         |
 | `:PackUpdate` / `:PackStatus` | 更新 / 查看插件     |
 | `:PackLoaded`                 | 查看已加载插件      |
-| `:PackDelte`                  | 删除插件            |
+| `:PackDelete`                 | 删除插件            |
 | `:Dashboard` / `:Agenda`      | 启动页 / 任务清单   |
 | `:Template`                   | 插入代码模板        |
 | `:Compile`                    | 编译并解析 quickfix |
