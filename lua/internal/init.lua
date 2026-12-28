@@ -59,9 +59,6 @@ au('UIEnter', {
       require('internal.cursor_word')
       require('internal.todo').setup()
 
-      -- if vim.version().minor >= 12 then -- conflict with noice cmdline
-      --   require('vim._core.ui2').enable({ msg = { target = 'cmd' } })
-      -- end
       vim.lsp.log.set_level(vim.log.levels.OFF)
       uc('LspLog', function()
         vim.cmd(string.format('tabnew %s', vim.lsp.log.get_filename()))
